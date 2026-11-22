@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{general/fragmentos :: head}"></head>
+
+<body>
+
+    <header th:replace="~{general/fragmentos :: header}"></header>
+
+    <main class="container py-5">
+
+        <h2 class="mb-4">
+            <i class="fas fa-file-invoice me-2"></i>
+            Mis facturas
+        </h2>
+
+        <div th:if="${facturas.isEmpty()}"
+             class="alert alert-info">
+            Todavía no tienes facturas emitidas.
+        </div>
+
+        <div th:unless="${facturas.isEmpty()}"
+             class="table-responsive">
+
+            <table class="table table-striped table-hover">
+
+                <thead class="table-dark">
+                    <tr>
+                        <th>Número</th>
+                        <th>Pedido</th>
+                        <th>Fecha</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr th:each="factura : ${facturas}">
+
+                        <td th:text="${factura.numeroFactura}"></td>
+
+                        <td th:text="${factura.pedido.idPedido}"></td>
+
+                        <td th:text="${#temporals.format(
+                            factura.fechaEmision, 'dd/MM/yyyy')}"></td>
+
+                        <td th:text="${'₡' + #numbers.formatDecimal(
+                            factura.total, 1, 'COMMA', 2, 'POINT')}"></td>
+
+                        <td>
+                            <span class="badge bg-success"
+                                  th:text="${factura.estado}">
+                            </span>
+                        </td>
+
+                        <td>
+                            <a th:href="@{/facturas/pedido/{id}(
+                                id=${factura.pedido.idPedido})}"
+                               class="btn btn-primary btn-sm">
+                                Ver factura
+                            </a>
+                        </td>
+
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <a th:href="@{/}" class="btn btn-secondary mt-3">
+            Volver al inicio
+        </a>
+
+    </main>
+
+    <footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+</body>
+</html>

@@ -1,4 +1,3 @@
-
 package com.pejibayeraEste.controller;
 
 import com.pejibayeraEste.domain.Usuario;
@@ -12,6 +11,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import com.pejibayeraEste.domain.Pedido;
+import java.util.List;
 
 @Controller
 @RequestMapping("/carrito")
@@ -129,6 +130,48 @@ public class CarritoController {
         return "redirect:/";
     }
 
+    @PostMapping("/confirmar")
+    public String confirmarCompra(
+            Authentication authentication,
+            RedirectAttributes redirectAttributes) {
+
+        try {
+
+            Usuario usuario = obtenerUsuarioActual(authentication);
+
+            List<Pedido> pedidos = compraService.confirmarCompra(
+                    usuario.getIdUsuario()
+            );
+
+            if (pedidos == null || pedidos.isEmpty()) {
+                redirectAttributes.addFlashAttribute(
+                        "error", "No se pudieron generar los pedidos."
+                );
+
+                return "redirect:/carrito/listado";
+            }
+
+            // Guardar solamente los identificadores de los pedidos
+            List<Integer> idsPedidos = pedidos.stream()
+                    .map(Pedido::getIdPedido)
+                    .toList();
+
+            redirectAttributes.addFlashAttribute(
+                    "idsPedidos", idsPedidos
+            );
+
+            return "redirect:/pagos/checkout";
+
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+
+            redirectAttributes.addFlashAttribute(
+                    "error", ex.getMessage()
+            );
+
+            return "redirect:/carrito/listado";
+        }
+    }
+
     private Usuario obtenerUsuarioActual(Authentication authentication) {
 
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -139,7 +182,7 @@ public class CarritoController {
 
         return usuarioService.buscarPorCorreo(authentication.getName())
                 .orElseThrow(() -> new IllegalStateException(
-                        "No se encontró el usuario de la sesión actual."
-                ));
+                "No se encontró el usuario de la sesión actual."
+        ));
     }
 }

@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{general/fragmentos :: head}"></head>
+
+<body>
+
+    <header th:replace="~{general/fragmentos :: header}"></header>
+
+    <main class="container py-5">
+
+        <h1 class="mb-4">Finalizar compra</h1>
+
+        <div class="alert alert-info">
+            Selecciona el pedido que deseas pagar.
+        </div>
+
+        <div th:if="${pedidos == null or pedidos.isEmpty()}"
+             class="alert alert-warning">
+            No hay pedidos pendientes de pago.
+            <a th:href="@{/carrito/listado}">Volver al carrito</a>
+        </div>
+
+        <div th:each="pedido : ${pedidos}"
+             class="card shadow-sm mb-4">
+
+            <div class="card-body">
+
+                <h5 class="card-title">
+                    Pedido #
+                    <span th:text="${pedido.idPedido}"></span>
+                </h5>
+
+                <p class="mb-2">
+                    Empresa:
+                    <strong th:text="${pedido.empresa.nombre}"></strong>
+                </p>
+
+                <p class="mb-3">
+                    Total:
+                    <strong th:text="${'₡' + #numbers.formatDecimal(pedido.total, 1, 'COMMA', 2, 'POINT')}"></strong>
+                </p>
+
+                <form th:action="@{/pagos/iniciar}" method="POST">
+
+                    <input type="hidden"
+                           name="idPedido"
+                           th:value="${pedido.idPedido}"/>
+
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-credit-card me-2"></i>
+                        Pagar pedido
+                    </button>
+
+                </form>
+
+            </div>
+        </div>
+
+        <a th:href="@{/}" class="btn btn-secondary">
+            Volver al inicio
+        </a>
+
+    </main>
+
+    <footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+</body>
+</html>

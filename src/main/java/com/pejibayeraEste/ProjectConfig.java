@@ -1,4 +1,5 @@
 package com.pejibayeraEste;
+
 import com.pejibayeraEste.service.CustomUserDetailsService;
 import java.util.Locale;
 import org.springframework.context.MessageSource;
@@ -90,43 +91,63 @@ public class ProjectConfig implements WebMvcConfigurer {
         return provider;
     }
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
-            AuthenticationProvider authenticationProvider) throws Exception {
-        http.authenticationProvider(authenticationProvider)
-                .authorizeHttpRequests(auth -> auth
-                        // Paginas y recursos publicos.
-                        .requestMatchers(
-                                "/", "/info/**", "/catalogo/**", "/login",
-                                "/registro", "/registro/**", "/error",
-                                "/css/**", "/js/**", "/images/**", "/fav/**",
-                                "/favicon.ico", "/webjars/**"
-                        ).permitAll()
-                        // Funciones administrativas.
-                        .requestMatchers(
-                                "/admin/**", "/empresa/**", "/categoria/**", "/producto/**",
-                                "/pedido/gestion/**"
-                        ).hasAnyAuthority("ROLE_SUPERADMINISTRADOR", "ROLE_ADMINISTRADOR")
-                        // El carrito corresponde a clientes autenticados.
-                        .requestMatchers("/carrito/**").hasAuthority("ROLE_CLIENTE")
-                        // Perfil y pedidos personales requieren sesion.
-                        .requestMatchers("/perfil/**", "/pedido/**").authenticated()
-                        .anyRequest().authenticated()
-                )
-                .formLogin(form -> form
-                        .loginPage("/login")
-                        .usernameParameter("username")
-                        .passwordParameter("password")
-                        .defaultSuccessUrl("/", true)
-                        .permitAll()
-                )
-                .logout(logout -> logout
-                        .logoutUrl("/logout")
-                        .logoutSuccessUrl("/login?logout")
-                        .permitAll()
-                );
+    
+@Bean
+public SecurityFilterChain securityFilterChain(
+        HttpSecurity http,
+        AuthenticationProvider authenticationProvider) throws Exception {
 
-        return http.build();
-    }
+    http.authenticationProvider(authenticationProvider)
+
+            .csrf(csrf -> csrf
+                    .ignoringRequestMatchers("/webhook/stripe")
+            )
+
+            .authorizeHttpRequests(auth -> auth
+
+                    // Paginas y recursos publicos.
+                    .requestMatchers(
+                            "/", "/info/**", "/catalogo/**", "/login",
+                            "/registro", "/registro/**", "/error",
+                            "/css/**", "/js/**", "/images/**", "/fav/**",
+                            "/favicon.ico", "/webjars/**",
+                            "/webhook/stripe"
+                    ).permitAll()
+
+                    // Funciones administrativas.
+                    .requestMatchers(
+                            "/admin/**", "/empresa/**", "/categoria/**",
+                            "/producto/**", "/pedido/gestion/**"
+                    ).hasAnyAuthority(
+                            "ROLE_SUPERADMINISTRADOR",
+                            "ROLE_ADMINISTRADOR"
+                    )
+
+                    // Carrito para clientes autenticados.
+                    .requestMatchers("/carrito/**")
+                    .hasAuthority("ROLE_CLIENTE")
+
+                    // Perfil y pedidos personales.
+                    .requestMatchers("/perfil/**", "/pedido/**")
+                    .authenticated()
+
+                    .anyRequest().authenticated()
+            )
+
+            .formLogin(form -> form
+                    .loginPage("/login")
+                    .usernameParameter("username")
+                    .passwordParameter("password")
+                    .defaultSuccessUrl("/", true)
+                    .permitAll()
+            )
+
+            .logout(logout -> logout
+                    .logoutUrl("/logout")
+                    .logoutSuccessUrl("/login?logout")
+                    .permitAll()
+            );
+
+    return http.build();
+}
 }

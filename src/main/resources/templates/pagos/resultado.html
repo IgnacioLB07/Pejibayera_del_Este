@@ -1,0 +1,52 @@
+
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{general/fragmentos :: head}"></head>
+
+<body>
+
+    <header th:replace="~{general/fragmentos :: header}"></header>
+
+    <main class="container py-5">
+
+        <div class="card shadow-sm mx-auto text-center"
+             style="max-width: 650px;">
+
+            <div class="card-body p-5">
+
+                <i class="fas fa-clock fa-4x text-warning mb-4"></i>
+
+                <h2 class="mb-3">
+                    Estamos verificando tu pago
+                </h2>
+
+                <p class="text-muted">
+                    Recibimos tu solicitud de pago. Estamos esperando
+                    la confirmación segura de la pasarela de pago.
+                </p>
+
+                <p th:if="${idPedido != null}">
+                    Número de pedido:
+                    <strong th:text="${idPedido}"></strong>
+                </p>
+
+                <div class="alert alert-info mt-4">
+                    Cuando el pago sea confirmado, podrás consultar
+                    tu factura y recibir el comprobante por correo.
+                </div>
+
+                <a th:href="@{/}" class="btn btn-primary mt-2">
+                    Volver al inicio
+                </a>
+
+            </div>
+        </div>
+
+    </main>
+
+    <footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+</body>
+</html>

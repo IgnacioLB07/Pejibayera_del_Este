@@ -59,14 +59,14 @@
                                 <div class="col-md-3 text-center">
 
                                     <img th:if="${d.producto.rutaImagen != null
-                                                 and !#strings.isEmpty(d.producto.rutaImagen)}"
+                                         and !#strings.isEmpty(d.producto.rutaImagen)}"
                                          th:src="${d.producto.rutaImagen}"
                                          th:alt="${d.producto.nombre}"
                                          class="img-fluid"
                                          style="max-height: 120px; object-fit: contain;"/>
 
                                     <i th:unless="${d.producto.rutaImagen != null
-                                                    and !#strings.isEmpty(d.producto.rutaImagen)}"
+                                       and !#strings.isEmpty(d.producto.rutaImagen)}"
                                        class="fas fa-image fa-3x text-secondary"></i>
 
                                 </div>
@@ -181,6 +181,20 @@
                                     ₡0.00
                                 </strong>
                             </div>
+
+                            <form th:action="@{/carrito/confirmar}" method="POST"
+                                  class="mb-3">
+
+                                <button type="submit"
+                                        class="btn btn-success w-100">
+
+                                    <i class="fas fa-credit-card me-2"></i>
+                                    Continuar al pago
+
+                                </button>
+
+                            </form>
+
 
                             <a th:href="@{/}"
                                class="btn btn-outline-secondary w-100">
