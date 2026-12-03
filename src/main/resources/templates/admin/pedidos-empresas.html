@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}">
+    <title>Pedidos Empresas</title>
+</head>
+<body>
+    <div class="admin-layout">
+        <aside th:replace="~{admin/fragmentos :: sidebar}"></aside>
+
+        <main class="admin-content">
+            <h1>Pedidos Empresas</h1>
+
+            <table class="orders-table">
+                <thead>
+                    <tr>
+                        <th>Numero de Orden</th>
+                        <th>Descripcion</th>
+                        <th>Empresa</th>
+                        <th>Precio</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="fila : ${filas}">
+                        <td th:text="${fila.idPedido}">123</td>
+                        <td th:text="${fila.articulos}">2 x Producto</td>
+                        <td th:text="${fila.nombre}">Empresa</td>
+                        <td th:text="${#numbers.formatDecimal(fila.total, 1, 0)} + '₡'">0₡</td>
+                        <td>
+                            <a th:href="@{/pedido/detalle(id=${fila.idPedido})}" class="btn-detalle">Detalles</a>
+                            <button class="btn-cancelar">Cancelar</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(filas)}">
+                        <td colspan="5" class="text-center">No hay pedidos de empresas.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </main>
+    </div>
+</body>
+</html>

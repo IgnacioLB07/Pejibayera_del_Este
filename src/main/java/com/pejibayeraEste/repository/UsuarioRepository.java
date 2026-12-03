@@ -16,4 +16,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
     List<Usuario> findByActivoTrue();
 
     List<Usuario> findByEmpresa_IdEmpresa(Integer idEmpresa);
+
+    long countByRol_Nombre(String nombre);
 }

@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -27,4 +28,9 @@ public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
     @Query("select p from Pedido p where p.idPedido = :idPedido")
     Optional<Pedido> buscarPedidoParaActualizar(
             @Param("idPedido") Integer idPedido);
+    
+    @Query("SELECT SUM(p.total) FROM Pedido p")
+    BigDecimal sumTotal();
+
+    List<Pedido> findByUsuario_Rol_NombreOrderByFechaDesc(String nombreRol);
 }
