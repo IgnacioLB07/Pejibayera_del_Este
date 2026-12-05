@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}">
+        <title>Gestión de Empresas</title>
+    </head>
+    <body>
+        <div class="admin-layout">
+            <aside th:replace="~{admin/fragmentos :: sidebar}"></aside>
+
+            <main class="admin-content">
+                <h1>Gestión de Empresas</h1>
+                
+                <!-- Mensajes de error y éxito -->
+
+                <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+                <div th:if="${todoOk}" class="alert alert-success" th:text="${todoOk}"></div>
+
+                <!-- Mensajes -->
+                <div th:if="${todoOk}" class="alert alert-success" th:text="${todoOk}"></div>
+                <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+                <!-- Botón Agregar -->
+                <button class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#modalEmpresa">
+                    <i class="fas fa-plus"></i> Nueva Empresa
+                </button>
+
+                <!-- Tabla -->
+                <table class="orders-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Correo</th>
+                            <th>Teléfono</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="emp : ${empresas}">
+                            <td th:text="${emp.idEmpresa}">1</td>
+                            <td th:text="${emp.nombre}">Empresa</td>
+                            <td th:text="${emp.correo}">correo</td>
+                            <td th:text="${emp.telefono}">tel</td>
+                            <td th:text="${emp.activo ? 'Activa' : 'Inactiva'}">Activa</td>
+                            <td>
+                                <button class="btn-detalle" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#modalEmpresa"
+                                        th:data-id="${emp.idEmpresa}"
+                                        th:data-nombre="${emp.nombre}"
+                                        th:data-correo="${emp.correo}"
+                                        th:data-telefono="${emp.telefono}"
+                                        th:data-direccion="${emp.direccion}"
+                                        th:data-descripcion="${emp.descripcion}"
+                                        th:data-activo="${emp.activo}">
+                                    Editar
+                                </button>
+                                <form th:action="@{/admin/empresas/eliminar}" method="post" style="display:inline;">
+                                    <input type="hidden" name="idEmpresa" th:value="${emp.idEmpresa}"/>
+                                    <button type="submit" class="btn-cancelar"
+                                            onclick="return confirm('¿Eliminar esta empresa?')">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(empresas)}">
+                            <td colspan="6" class="text-center">No hay empresas registradas.</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Modal Crear / Editar -->
+                <div class="modal fade" id="modalEmpresa" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header" style="background:#B87612; color:white;">
+                                <h5 class="modal-title">Empresa</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form th:action="@{/admin/empresas/guardar}" th:object="${empresa}" method="post">
+                                <div class="modal-body">
+                                    <input type="hidden" th:field="*{idEmpresa}" id="idEmpresa"/>
+                                    <div class="mb-3">
+                                        <label>Nombre</label>
+                                        <input type="text" class="form-control" th:field="*{nombre}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label>Correo</label>
+                                        <input type="email" class="form-control" th:field="*{correo}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label>Teléfono</label>
+                                        <input type="text" class="form-control" th:field="*{telefono}">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label>Dirección</label>
+                                        <input type="text" class="form-control" th:field="*{direccion}">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label>Descripción</label>
+                                        <textarea class="form-control" th:field="*{descripcion}"></textarea>
+                                    </div>
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" th:field="*{activo}" id="activo">
+                                        <label class="form-check-label" for="activo">Activa</label>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-primary">Guardar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <script>
+            // Rellena el modal al editar
+            document.getElementById('modalEmpresa').addEventListener('show.bs.modal', function (event) {
+                var button = event.relatedTarget;
+                if (!button || !button.getAttribute('data-id')) {
+                    // Nueva empresa
+                    document.getElementById('idEmpresa').value = '';
+                    this.querySelector('form').reset();
+                    return;
+                }
+                document.getElementById('idEmpresa').value = button.getAttribute('data-id');
+                this.querySelector('[name="nombre"]').value = button.getAttribute('data-nombre') || '';
+                this.querySelector('[name="correo"]').value = button.getAttribute('data-correo') || '';
+                this.querySelector('[name="telefono"]').value = button.getAttribute('data-telefono') || '';
+                this.querySelector('[name="direccion"]').value = button.getAttribute('data-direccion') || '';
+                this.querySelector('[name="descripcion"]').value = button.getAttribute('data-descripcion') || '';
+                this.querySelector('[name="activo"]').checked = button.getAttribute('data-activo') === 'true';
+            });
+        </script>
+    </body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}">
+    <title>Auditoría</title>
+</head>
+<body>
+    <div class="admin-layout">
+        <aside th:replace="~{admin/fragmentos :: sidebar}"></aside>
+
+        <main class="admin-content">
+            <h1>Bitácora de Auditoría</h1>
+            <p class="welcome">Historial de acciones administrativas</p>
+
+            <table class="orders-table">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Usuario</th>
+                        <th>Acción</th>
+                        <th>Detalle</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="reg : ${registros}">
+                        <td th:text="${#temporals.format(reg.fecha, 'dd/MM/yyyy HH:mm')}">fecha</td>
+                        <td th:text="${reg.usuario}">usuario</td>
+                        <td th:text="${reg.accion}">acción</td>
+                        <td th:text="${reg.detalle}">detalle</td>
+                        <td th:text="${reg.ip}">ip</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(registros)}">
+                        <td colspan="5" class="text-center">No hay registros de auditoría.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </main>
+    </div>
+</body>
+</html>

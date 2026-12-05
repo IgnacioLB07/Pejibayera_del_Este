@@ -91,63 +91,60 @@ public class ProjectConfig implements WebMvcConfigurer {
         return provider;
     }
 
-    
-@Bean
-public SecurityFilterChain securityFilterChain(
-        HttpSecurity http,
-        AuthenticationProvider authenticationProvider) throws Exception {
+    @Bean
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            AuthenticationProvider authenticationProvider) throws Exception {
 
-    http.authenticationProvider(authenticationProvider)
+        http.authenticationProvider(authenticationProvider)
+                .csrf(csrf -> csrf
+                .ignoringRequestMatchers("/webhook/stripe")
+                )
+                .authorizeHttpRequests(auth -> auth
+                // Páginas y recursos públicos
+                .requestMatchers(
+                        "/", "/info/**", "/catalogo/**", "/login",
+                        "/registro", "/registro/**", "/error",
+                        "/css/**", "/js/**", "/images/**", "/fav/**",
+                        "/favicon.ico", "/webjars/**",
+                        "/webhook/stripe"
+                ).permitAll()
+                // Solo SuperAdministrador
+                .requestMatchers(
+                        "/admin/**",
+                        "/empresa/**"
+                ).hasAuthority("ROLE_SUPERADMINISTRADOR")
+                // Administrador y SuperAdministrador
+                // (la pertenencia a la empresa se valida en cada controlador)
+                .requestMatchers(
+                        "/categoria/**",
+                        "/producto/**",
+                        "/pedido/gestion/**"
+                ).hasAnyAuthority(
+                        "ROLE_SUPERADMINISTRADOR",
+                        "ROLE_ADMINISTRADOR"
+                )
+                // Carrito solo para clientes
+                .requestMatchers("/carrito/**")
+                .hasAuthority("ROLE_CLIENTE")
+                // Perfil y pedidos personales
+                .requestMatchers("/perfil/**", "/pedido/**")
+                .authenticated()
+                .anyRequest().authenticated()
+                )
+                .formLogin(form -> form
+                .loginPage("/login")
+                .usernameParameter("username")
+                .passwordParameter("password")
+                .defaultSuccessUrl("/", true)
+                .permitAll()
+                )
+                .logout(logout -> logout
+                .logoutUrl("/logout")
+                .logoutSuccessUrl("/login?logout")
+                .permitAll()
+                );
 
-            .csrf(csrf -> csrf
-                    .ignoringRequestMatchers("/webhook/stripe")
-            )
-
-            .authorizeHttpRequests(auth -> auth
-
-                    // Paginas y recursos publicos.
-                    .requestMatchers(
-                            "/", "/info/**", "/catalogo/**", "/login",
-                            "/registro", "/registro/**", "/error",
-                            "/css/**", "/js/**", "/images/**", "/fav/**",
-                            "/favicon.ico", "/webjars/**",
-                            "/webhook/stripe"
-                    ).permitAll()
-
-                    // Funciones administrativas.
-                    .requestMatchers(
-                            "/admin/**", "/empresa/**", "/categoria/**",
-                            "/producto/**", "/pedido/gestion/**"
-                    ).hasAnyAuthority(
-                            "ROLE_SUPERADMINISTRADOR",
-                            "ROLE_ADMINISTRADOR"
-                    )
-
-                    // Carrito para clientes autenticados.
-                    .requestMatchers("/carrito/**")
-                    .hasAuthority("ROLE_CLIENTE")
-
-                    // Perfil y pedidos personales.
-                    .requestMatchers("/perfil/**", "/pedido/**")
-                    .authenticated()
-
-                    .anyRequest().authenticated()
-            )
-
-            .formLogin(form -> form
-                    .loginPage("/login")
-                    .usernameParameter("username")
-                    .passwordParameter("password")
-                    .defaultSuccessUrl("/", true)
-                    .permitAll()
-            )
-
-            .logout(logout -> logout
-                    .logoutUrl("/logout")
-                    .logoutSuccessUrl("/login?logout")
-                    .permitAll()
-            );
-
-    return http.build();
-}
+        return http.build();
+    }
 }

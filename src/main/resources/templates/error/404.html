@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}">
+    <title>Página no encontrada</title>
+</head>
+<body>
+    <div class="container py-5 text-center">
+        <h1 class="display-1 text-warning">404</h1>
+        <h2>Página no encontrada</h2>
+        <p class="lead" th:text="${mensaje} ?: 'El recurso que busca no existe.'">
+            La página que busca no existe.
+        </p>
+        <a th:href="@{/}" class="btn btn-primary mt-3">Volver al inicio</a>
+    </div>
+</body>
+</html>

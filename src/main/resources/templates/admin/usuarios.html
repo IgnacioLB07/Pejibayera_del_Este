@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}">
+    <title>Usuarios y Roles</title>
+</head>
+<body>
+    <div class="admin-layout">
+        <aside th:replace="~{admin/fragmentos :: sidebar}"></aside>
+
+        <main class="admin-content">
+            <h1>Usuarios y Roles</h1>
+
+            <div th:if="${todoOk}" class="alert alert-success" th:text="${todoOk}"></div>
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+            <table class="orders-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Correo</th>
+                        <th>Rol</th>
+                        <th>Empresa</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="u : ${usuarios}">
+                        <td th:text="${u.idUsuario}">1</td>
+                        <td th:text="${u.nombre + ' ' + u.apellido}">Nombre</td>
+                        <td th:text="${u.correo}">correo</td>
+                        <td th:text="${u.rol != null ? u.rol.nombre : 'Sin rol'}">Rol</td>
+                        <td th:text="${u.empresa != null ? u.empresa.nombre : '—'}">Empresa</td>
+                        <td th:text="${u.activo ? 'Activo' : 'Inactivo'}">Activo</td>
+                        <td>
+                            <button class="btn-detalle"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalUsuario"
+                                    th:data-id="${u.idUsuario}"
+                                    th:data-nombre="${u.nombre}"
+                                    th:data-apellido="${u.apellido}"
+                                    th:data-correo="${u.correo}"
+                                    th:data-telefono="${u.telefono}"
+                                    th:data-rol="${u.rol != null ? u.rol.idRol : ''}"
+                                    th:data-empresa="${u.empresa != null ? u.empresa.idEmpresa : ''}"
+                                    th:data-activo="${u.activo}">
+                                Editar
+                            </button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(usuarios)}">
+                        <td colspan="7" class="text-center">No hay usuarios.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Modal Editar Usuario -->
+            <div class="modal fade" id="modalUsuario" tabindex="-1">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header" style="background:#B87612; color:white;">
+                            <h5 class="modal-title">Editar Usuario</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form th:action="@{/admin/usuarios/guardar}" method="post">
+                            <div class="modal-body">
+                                <input type="hidden" name="idUsuario" id="idUsuario"/>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label>Nombre</label>
+                                        <input type="text" class="form-control" name="nombre" id="nombre" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label>Apellido</label>
+                                        <input type="text" class="form-control" name="apellido" id="apellido" required>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label>Correo</label>
+                                    <input type="email" class="form-control" name="correo" id="correo" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label>Teléfono</label>
+                                    <input type="text" class="form-control" name="telefono" id="telefono">
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label>Rol</label>
+                                        <select class="form-select" name="idRol" id="idRol">
+                                            <option value="">— Seleccione —</option>
+                                            <option th:each="r : ${roles}" 
+                                                    th:value="${r.idRol}" 
+                                                    th:text="${r.nombre}">Rol</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label>Empresa</label>
+                                        <select class="form-select" name="idEmpresa" id="idEmpresa">
+                                            <option value="">— Sin empresa —</option>
+                                            <option th:each="e : ${empresas}" 
+                                                    th:value="${e.idEmpresa}" 
+                                                    th:text="${e.nombre}">Empresa</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" name="activo" id="activo" value="true">
+                                    <label class="form-check-label" for="activo">Activo</label>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.getElementById('modalUsuario').addEventListener('show.bs.modal', function (event) {
+            var btn = event.relatedTarget;
+            if (!btn) return;
+
+            document.getElementById('idUsuario').value = btn.getAttribute('data-id');
+            document.getElementById('nombre').value = btn.getAttribute('data-nombre') || '';
+            document.getElementById('apellido').value = btn.getAttribute('data-apellido') || '';
+            document.getElementById('correo').value = btn.getAttribute('data-correo') || '';
+            document.getElementById('telefono').value = btn.getAttribute('data-telefono') || '';
+            document.getElementById('idRol').value = btn.getAttribute('data-rol') || '';
+            document.getElementById('idEmpresa').value = btn.getAttribute('data-empresa') || '';
+            document.getElementById('activo').checked = btn.getAttribute('data-activo') === 'true';
+        });
+    </script>
+</body>
+</html>

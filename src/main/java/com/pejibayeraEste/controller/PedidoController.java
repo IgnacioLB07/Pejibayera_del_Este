@@ -101,45 +101,18 @@ public class PedidoController {
             RedirectAttributes redirectAttributes) {
         try {
             Usuario usuario = obtenerUsuarioActual(authentication);
-            String nombreRol = usuario.getRol() == null ? "" : usuario.getRol().getNombre();
 
-            if ("Superadministrador".equalsIgnoreCase(nombreRol)) {
-                compraService.actualizarEstadoPedido(idPedido, nuevoEstado);
-            } else if ("Administrador".equalsIgnoreCase(nombreRol)) {
-                if (usuario.getEmpresa() == null
-                        || compraService.buscarPedidoDeEmpresa(
-                                idPedido, usuario.getEmpresa().getIdEmpresa()).isEmpty()) {
-                    throw new AccessDeniedException(
-                            "No puede modificar pedidos de otra empresa.");
-                }
-                compraService.actualizarEstadoPedido(idPedido, nuevoEstado);
-            } else {
-                throw new AccessDeniedException(
-                        "No tiene permisos para actualizar pedidos.");
-            }
+            // Validación de pertenencia a la empresa
+            comprobarPropiedadPedido(usuario, idPedido);
+
+            compraService.actualizarEstadoPedido(idPedido, nuevoEstado);
 
             redirectAttributes.addFlashAttribute("todoOk",
                     "El estado del pedido se actualizó correctamente.");
-        } catch (IllegalArgumentException | IllegalStateException ex) {
+        } catch (IllegalArgumentException | IllegalStateException | AccessDeniedException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
         return "redirect:/pedido/gestion/listado";
-    }
-
-    private Usuario obtenerUsuarioActual(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new AccessDeniedException("Debe iniciar sesión.");
-        }
-        return usuarioService.buscarPorCorreo(authentication.getName())
-                .orElseThrow(() -> new AccessDeniedException(
-                        "No se encontró el usuario de la sesión actual."));
-    }
-
-    private void exigirCliente(Usuario usuario) {
-        if (usuario.getRol() == null
-                || !"Cliente".equalsIgnoreCase(usuario.getRol().getNombre())) {
-            throw new AccessDeniedException("Esta operación está disponible para clientes.");
-        }
     }
 
     @PostMapping("/cancelar")
@@ -159,10 +132,44 @@ public class PedidoController {
                     "todoOk", "El pedido fue cancelado correctamente.");
 
         } catch (IllegalArgumentException | IllegalStateException e) {
-
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
 
         return "redirect:/pedido/historial";
+    }
+
+    private Usuario obtenerUsuarioActual(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Debe iniciar sesión.");
+        }
+        return usuarioService.buscarPorCorreo(authentication.getName())
+                .orElseThrow(() -> new AccessDeniedException(
+                        "No se encontró el usuario de la sesión actual."));
+    }
+
+    private void exigirCliente(Usuario usuario) {
+        if (usuario.getRol() == null
+                || !"Cliente".equalsIgnoreCase(usuario.getRol().getNombre())) {
+            throw new AccessDeniedException("Esta operación está disponible para clientes.");
+        }
+    }
+
+    private void comprobarPropiedadPedido(Usuario usuario, Integer idPedido) {
+        String nombreRol = usuario.getRol() == null ? "" : usuario.getRol().getNombre();
+
+        if ("Superadministrador".equalsIgnoreCase(nombreRol)) {
+            return;
+        }
+
+        if ("Administrador".equalsIgnoreCase(nombreRol)) {
+            if (usuario.getEmpresa() == null
+                    || compraService.buscarPedidoDeEmpresa(
+                            idPedido, usuario.getEmpresa().getIdEmpresa()).isEmpty()) {
+                throw new AccessDeniedException("No puede modificar pedidos de otra empresa.");
+            }
+            return;
+        }
+
+        throw new AccessDeniedException("No tiene permisos para gestionar pedidos.");
     }
 }

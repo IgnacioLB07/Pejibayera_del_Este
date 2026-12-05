@@ -28,26 +28,21 @@ public class Empresa {
 
     @NotBlank(message = "El nombre de la empresa es obligatorio.")
     @Size(max = 100, message = "El nombre no puede superar los 100 caracteres.")
-    @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
-
-    @Size(max = 500, message = "La descripción no puede superar los 500 caracteres.")
-    @Column(name = "descripcion", length = 500)
-    private String descripcion;
 
     @NotBlank(message = "El correo de la empresa es obligatorio.")
     @Email(message = "El correo no tiene un formato válido.")
     @Size(max = 100)
-    @Column(name = "correo", nullable = false, unique = true, length = 100)
     private String correo;
 
-    @Size(max = 20)
-    @Column(name = "telefono", length = 20)
+    @Size(max = 20, message = "El teléfono no puede superar los 20 caracteres.")
     private String telefono;
 
-    @Size(max = 250)
-    @Column(name = "direccion", length = 250)
+    @Size(max = 250, message = "La dirección no puede superar los 250 caracteres.")
     private String direccion;
+
+    @Size(max = 500, message = "La descripción no puede superar los 500 caracteres.")
+    private String descripcion;
 
     // En la base de datos este campo se almacena como TINYINT(1).
     @Column(name = "estado", nullable = false)
@@ -67,4 +62,5 @@ public class Empresa {
     public Integer getIdEmpresa() {
         return this.idEmpresa;
     }
+
 }
