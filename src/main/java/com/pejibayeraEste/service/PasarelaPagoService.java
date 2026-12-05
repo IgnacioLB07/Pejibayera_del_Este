@@ -1,7 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package com.pejibayeraEste.service;
 
 import com.pejibayeraEste.domain.Pedido;
@@ -15,10 +12,11 @@ import java.math.BigDecimal;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
 @Service
 public class PasarelaPagoService {
-    
-  private final StripeClient stripeClient;
+
+    private final StripeClient stripeClient;
     private final String baseUrl;
 
     public PasarelaPagoService(
@@ -31,11 +29,25 @@ public class PasarelaPagoService {
 
     public Session crearSesionPago(Pedido pedido) {
 
+        if (pedido == null || pedido.getIdPedido() == null) {
+            throw new IllegalArgumentException(
+                    "El pedido no es válido."
+            );
+        }
+
+        BigDecimal monto = pedido.getTotal();
+
+        if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException(
+                    "El monto debe ser mayor que cero."
+            );
+        }
+
         try {
 
-            BigDecimal monto = pedido.getTotal();
-
-            long montoCentimos = monto
+            // CRC utiliza dos decimales en Stripe.
+            // Ejemplo: ₡10 000,00 se envía como 1000000.
+            long montoUnidadMenor = monto
                     .multiply(new BigDecimal("100"))
                     .longValueExact();
 
@@ -45,51 +57,50 @@ public class PasarelaPagoService {
                     .setMode(SessionCreateParams.Mode.PAYMENT)
 
                     .setSuccessUrl(
-                        baseUrl +
-                        "/pagos/resultado?session_id={CHECKOUT_SESSION_ID}"
+                            baseUrl
+                            + "/pagos/resultado?session_id={CHECKOUT_SESSION_ID}"
                     )
 
                     .setCancelUrl(
-                        baseUrl +
-                        "/pagos/cancelado?idPedido=" +
-                        pedido.getIdPedido()
+                            baseUrl
+                            + "/pagos/cancelado?idPedido="
+                            + pedido.getIdPedido()
                     )
 
                     .setClientReferenceId(
-                        pedido.getIdPedido().toString()
+                            pedido.getIdPedido().toString()
                     )
 
-                  
                     .addLineItem(
-                        SessionCreateParams.LineItem.builder()
+                            SessionCreateParams.LineItem.builder()
 
-                        .setQuantity(1L)
+                            .setQuantity(1L)
 
-                        .setPriceData(
-                            SessionCreateParams.LineItem.PriceData.builder()
+                            .setPriceData(
+                                    SessionCreateParams.LineItem.PriceData.builder()
 
-                            .setCurrency("usd")
+                                    .setCurrency("crc")
 
-                            .setUnitAmount(montoCentimos)
+                                    .setUnitAmount(montoUnidadMenor)
 
-                            .setProductData(
-                                SessionCreateParams.LineItem.PriceData.ProductData
-                                .builder()
-                                .setName(
-                                    "Pedido #" + pedido.getIdPedido()
-                                )
-                                .build()
+                                    .setProductData(
+                                            SessionCreateParams.LineItem.PriceData.ProductData
+                                            .builder()
+                                            .setName(
+                                                    "Pedido #" + pedido.getIdPedido()
+                                            )
+                                            .build()
+                                    )
+
+                                    .build()
                             )
 
                             .build()
-                        )
-
-                        .build()
                     )
 
                     .putMetadata(
-                        "idPedido",
-                        pedido.getIdPedido().toString()
+                            "idPedido",
+                            pedido.getIdPedido().toString()
                     )
 
                     .build();
@@ -99,19 +110,19 @@ public class PasarelaPagoService {
                     .sessions()
                     .create(params);
 
-        } catch (StripeException e) {
+        } catch (StripeException ex) {
 
             throw new IllegalStateException(
                     "No se pudo crear la sesión de pago en Stripe.",
-                    e
+                    ex
+            );
+
+        } catch (ArithmeticException ex) {
+
+            throw new IllegalArgumentException(
+                    "El monto del pedido tiene un formato inválido.",
+                    ex
             );
         }
-    }    
-    
-    
-    
-    
-    
-    
-    
+    }
 }

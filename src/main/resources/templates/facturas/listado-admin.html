@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{general/fragmentos :: head}"></head>
+
+<body>
+
+<header th:replace="~{general/fragmentos :: header}"></header>
+
+<main class="container mt-5 mb-5">
+
+    <div class="card shadow">
+
+        <div class="card-header bg-success text-white">
+            <h3 class="mb-0">Administración de facturas</h3>
+        </div>
+
+        <div class="card-body">
+
+            <p class="text-muted">
+                Consulta y descarga las facturas registradas
+                en la plataforma.
+            </p>
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-hover">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Número de factura</th>
+                            <th>Pedido</th>
+                            <th>Cliente</th>
+                            <th>Empresa</th>
+                            <th>Fecha de emisión</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr th:each="factura : ${facturas}">
+
+                            <td th:text="${factura.numeroFactura}"></td>
+
+                            <td th:text="${factura.pedido.idPedido}"></td>
+
+                            <td th:text="${factura.pedido.usuario.nombre
+                                + ' '
+                                + factura.pedido.usuario.apellido}">
+                            </td>
+
+                            <td th:text="${factura.pedido.empresa.nombre}">
+                            </td>
+
+                            <td th:text="${factura.fechaEmision}">
+                            </td>
+
+                            <td class="text-end"
+                                th:text="${'₡' + #numbers.formatDecimal(
+                                factura.total, 1, 'COMMA', 2, 'POINT')}">
+                            </td>
+
+                            <td>
+                                <span class="badge bg-success"
+                                      th:text="${factura.estado}">
+                                </span>
+                            </td>
+
+                            <td>
+                                <a th:href="@{/facturas/pedido/{id}/pdf(
+                                    id=${factura.pedido.idPedido})}"
+                                   class="btn btn-danger btn-sm">
+
+                                    <i class="fas fa-file-pdf"></i>
+                                    Descargar PDF
+
+                                </a>
+                            </td>
+
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(facturas)}">
+                            <td colspan="8"
+                                class="text-center text-muted">
+
+                                No hay facturas registradas.
+
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <a th:href="@{/}"
+               class="btn btn-secondary mt-3">
+
+                Volver al inicio
+
+            </a>
+
+        </div>
+
+    </div>
+
+</main>
+
+<footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+</body>
+</html>

@@ -1,10 +1,10 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package com.pejibayeraEste.service;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
 import com.pejibayeraEste.domain.EstadoPago;
 import com.pejibayeraEste.domain.Pago;
 import com.pejibayeraEste.domain.Pedido;
@@ -14,14 +14,11 @@ import com.pejibayeraEste.repository.PedidoRepository;
 
 import com.stripe.model.checkout.Session;
 
-import java.util.Optional;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
-
 public class PagoService {
 
     private final PagoRepository pagoRepository;
@@ -44,14 +41,25 @@ public class PagoService {
     // Iniciar el proceso de pago
     public Session iniciarPago(
             Integer idPedido,
-            Integer idUsuario) {
+            Integer idUsuario,
+            String metodoPago) {
+
+        // Validar el método de pago disponible
+        if (metodoPago == null
+                || !metodoPago.trim().equalsIgnoreCase("Tarjeta")) {
+
+            throw new IllegalArgumentException(
+                    "El método de pago seleccionado no está disponible.");
+        }
+
+        String metodoSeleccionado = metodoPago.trim();
 
         // Buscar el pedido y comprobar que pertenezca al usuario
         Pedido pedido = pedidoRepository
                 .findByIdPedidoAndUsuario_IdUsuario(
                         idPedido, idUsuario)
                 .orElseThrow(() -> new IllegalArgumentException(
-                "El pedido no existe o no pertenece al usuario."));
+                        "El pedido no existe o no pertenece al usuario."));
 
         // Verificar que el pedido esté pendiente
         if (!"Pendiente".equalsIgnoreCase(pedido.getEstado())) {
@@ -71,12 +79,11 @@ public class PagoService {
         }
 
         // Crear sesión de Stripe
-        Session sesion = pasarelaPagoService
-                .crearSesionPago(pedido);
+        Session sesion = pasarelaPagoService.crearSesionPago(pedido);
 
         // Registrar el pago
         pago.setPedido(pedido);
-        pago.setMetodoPago("Tarjeta");
+        pago.setMetodoPago(metodoSeleccionado);
         pago.setMonto(pedido.getTotal());
         pago.setEstado(EstadoPago.PENDIENTE);
         pago.setReferenciaTransaccion(sesion.getId());
@@ -93,17 +100,23 @@ public class PagoService {
         return pagoRepository.findByPedido_IdPedido(idPedido);
     }
 
+    // Consultar un pago mediante la referencia de Stripe
+    @Transactional(readOnly = true)
+    public Optional<Pago> buscarPagoPorReferencia(String referencia) {
+
+        return pagoRepository.findByReferenciaTransaccion(referencia);
+    }
+
     // Consultar todos los pagos
     @Transactional(readOnly = true)
-    public java.util.List<Pago> listarPagos() {
+    public List<Pago> listarPagos() {
 
         return pagoRepository.findAll();
     }
 
     // Consultar pagos de un usuario
     @Transactional(readOnly = true)
-    public java.util.List<Pago> listarPagosPorUsuario(
-            Integer idUsuario) {
+    public List<Pago> listarPagosPorUsuario(Integer idUsuario) {
 
         return pagoRepository
                 .findByPedido_Usuario_IdUsuarioOrderByFechaCreacionDesc(
@@ -116,8 +129,9 @@ public class PagoService {
         Pago pago = pagoRepository
                 .findByReferenciaTransaccion(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                "No se encontró el pago."));
+                        "No se encontró el pago."));
 
+        // Evitar procesar dos veces el mismo pago
         if (pago.getEstado() == EstadoPago.APROBADO) {
             return pago.getPedido().getIdPedido();
         }
@@ -140,13 +154,13 @@ public class PagoService {
         return pedido.getIdPedido();
     }
 
-// Procesar pago rechazado
+    // Procesar pago rechazado
     public void procesarPagoRechazado(String sessionId) {
 
         Pago pago = pagoRepository
                 .findByReferenciaTransaccion(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                "No se encontró el pago."));
+                        "No se encontró el pago."));
 
         // Evitar devolver existencias dos veces
         if (pago.getEstado() != EstadoPago.PENDIENTE) {
@@ -157,12 +171,10 @@ public class PagoService {
 
         compraService.cancelarPedidoDeUsuario(
                 pedido.getIdPedido(),
-                pedido.getUsuario().getIdUsuario()
-        );
+                pedido.getUsuario().getIdUsuario());
 
         pago.setEstado(EstadoPago.RECHAZADO);
 
         pagoRepository.save(pago);
     }
-
 }

@@ -14,7 +14,12 @@
         <h1 class="mb-4">Finalizar compra</h1>
 
         <div class="alert alert-info">
-            Selecciona el pedido que deseas pagar.
+            Revisa los productos de tus pedidos y selecciona el método de pago.
+        </div>
+
+        <div th:if="${error != null}"
+             class="alert alert-danger"
+             th:text="${error}">
         </div>
 
         <div th:if="${pedidos == null or pedidos.isEmpty()}"
@@ -28,26 +33,100 @@
 
             <div class="card-body">
 
-                <h5 class="card-title">
-                    Pedido #
-                    <span th:text="${pedido.idPedido}"></span>
-                </h5>
+                <h4 class="card-title mb-3">
+                    <i class="fas fa-shopping-bag me-2"></i>
+                    Pedido #<span th:text="${pedido.idPedido}"></span>
+                </h4>
 
-                <p class="mb-2">
+                <p>
                     Empresa:
                     <strong th:text="${pedido.empresa.nombre}"></strong>
                 </p>
 
-                <p class="mb-3">
-                    Total:
-                    <strong th:text="${'₡' + #numbers.formatDecimal(pedido.total, 1, 'COMMA', 2, 'POINT')}"></strong>
-                </p>
+                <h5 class="mt-4 mb-3">Detalle de productos</h5>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Producto</th>
+                                <th class="text-center">Cantidad</th>
+                                <th class="text-end">Precio unitario</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr th:each="detalle : ${detallesPorPedido[pedido.idPedido]}">
+
+                                <td th:text="${detalle.producto.nombre}">
+                                    Producto
+                                </td>
+
+                                <td class="text-center"
+                                    th:text="${detalle.cantidad}">
+                                    1
+                                </td>
+
+                                <td class="text-end"
+                                    th:text="${'₡' + #numbers.formatDecimal(detalle.precioUnitario, 1, 'COMMA', 2, 'POINT')}">
+                                    ₡0.00
+                                </td>
+
+                                <td class="text-end"
+                                    th:text="${'₡' + #numbers.formatDecimal(detalle.subtotal, 1, 'COMMA', 2, 'POINT')}">
+                                    ₡0.00
+                                </td>
+
+                            </tr>
+
+                            <tr th:if="${detallesPorPedido[pedido.idPedido] == null or detallesPorPedido[pedido.idPedido].isEmpty()}">
+                                <td colspan="4" class="text-center text-muted">
+                                    No hay productos registrados para este pedido.
+                                </td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+                </div>
+
+                <div class="text-end mb-4">
+                    <h5>
+                        Total del pedido:
+                        <strong class="text-success"
+                                th:text="${'₡' + #numbers.formatDecimal(pedido.total, 1, 'COMMA', 2, 'POINT')}">
+                        </strong>
+                    </h5>
+                </div>
+
+                <hr>
 
                 <form th:action="@{/pagos/iniciar}" method="POST">
 
                     <input type="hidden"
                            name="idPedido"
                            th:value="${pedido.idPedido}"/>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            Método de pago
+                        </label>
+
+                        <select name="metodoPago"
+                                class="form-select"
+                                required>
+
+                            <option value="Tarjeta" selected>
+                                Tarjeta de crédito o débito
+                            </option>
+
+                        </select>
+
+                        <small class="text-muted">
+                            El pago será procesado de forma segura mediante Stripe.
+                        </small>
+                    </div>
 
                     <button type="submit" class="btn btn-success">
                         <i class="fas fa-credit-card me-2"></i>
@@ -59,8 +138,9 @@
             </div>
         </div>
 
-        <a th:href="@{/}" class="btn btn-secondary">
-            Volver al inicio
+        <a th:href="@{/carrito/listado}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-2"></i>
+            Volver al carrito
         </a>
 
     </main>
