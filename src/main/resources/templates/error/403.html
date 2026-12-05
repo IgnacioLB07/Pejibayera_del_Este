@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}">
+    <title>Acceso denegado</title>
+</head>
+<body>
+    <div class="container py-5 text-center">
+        <h1 class="display-1 text-danger">403</h1>
+        <h2>Acceso denegado</h2>
+        <p class="lead" th:text="${mensaje} ?: 'No tiene permiso para ver esta página.'">
+            No tiene autorización para ver esta página.
+        </p>
+        <a th:href="@{/}" class="btn btn-primary mt-3">Volver al inicio</a>
+    </div>
+</body>
+</html>
