@@ -1,11 +1,23 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Bienvenido</title></head>
-<body style="font-family:Arial,sans-serif;color:#333;line-height:1.6">
-    <h2>[[#{aplicacion.titulo}]]</h2>
-    <h3> [[#{bienvenida.notificacion}]]</h3>
-    <p>[[#{notificacion.registrar.correcto}]]</p>
-    <p>[[#{notificacion.registrar.texto}]]</p>
-    <p>[[#{notificacion.agradecimiento}]]</p>
-</body>
+    <head><meta charset="UTF-8"><title>Bienvenido</title></head>
+    <body style="font-family:Arial,sans-serif;color:#333;line-height:1.6">
+        <h2 th:text="#{aplicacion.titulo}">Pejibayera del Este</h2>
+
+        <h3 th:text="${#messages.msg('bienvenida.notificacion', nombre)}">
+            ¡Bienvenido/a, Cliente!
+        </h3>
+
+        <p th:text="#{notificacion.registrar.correcto}">
+            Tu cuenta fue registrada correctamente.
+        </p>
+
+        <p th:text="#{notificacion.registrar.texto}">
+            Ya podés ingresar a la plataforma para consultar productos y realizar tus pedidos.
+        </p>
+
+        <p th:text="#{notificacion.agradecimiento}">
+            Gracias por formar parte de Pejibayera del Este.
+        </p>
+    </body>
 </html>

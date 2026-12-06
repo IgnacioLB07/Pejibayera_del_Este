@@ -1,13 +1,22 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Pago aprobado</title></head>
-<body style="font-family:Arial,sans-serif;color:#333;line-height:1.6">
-    <h2>[[#{aplicacion.titulo}]]</h2>
-    <h3>[[#{notificacion.aprobado.titulo}]]</h3>
-    <p>[[#{notificacion.aprobado.confirmacion}]]</p>
-    <p>[[#{notificacion.aprobado.pedido}]] </p>
-    <p>[[#{notificacion.actualizacion.empresa}]]</p>
-    <p>[[#{notificacion.aprobado.total}]]</p>
-    <p>[[#{notificacion.agradecimiento}]]</p>
-</body>
+    <head><meta charset="UTF-8"><title>Pago aprobado</title></head>
+    <body style="font-family:Arial,sans-serif;color:#333;line-height:1.6">
+        <h2 th:text="#{aplicacion.titulo}">Título</h2>
+        <h3 th:text="#{notificacion.aprobado.titulo}">Pago aprobado</h3>
+
+        <p th:utext="${#messages.msg('notificacion.aprobado.confirmacion', '<span th:text=&quot;' + nombre + '&quot;>Cliente</span>')}">
+            Hola Cliente, confirmamos el pago de tu pedido.
+        </p>
+
+        <p>
+            <span th:text="#{notificacion.aprobado.pedido('#' + idPedido)}">Pedido: #1</span>
+        </p>
+
+        <p>
+            <span th:text="#{notificacion.aprobado.total('₡' + #numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT'))}">Total: ₡0.00</span>
+        </p>
+
+        <p th:text="#{notificacion.agradecimiento}">Gracias</p>
+    </body>
 </html>

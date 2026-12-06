@@ -1,14 +1,36 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Actualización de pedido</title></head>
-<body style="font-family:Arial,sans-serif;color:#333;line-height:1.6">
-    <h2>[[#{aplicacion.titulo}]]</h2>
-    <h3>[[#{notificacion.actualizacion.titulo}]]</h3>
-    <p>[[#{notificacion.actualizacion.saludo}]]</p>
-    <p>[[#{notificacion.actualizacion.estado.anterior}]]</p>
-    <p>[[#{notificacion.actualizacion.estado.nuevo}]]</p>
-    <p th:if="${motivo != null and !#strings.isEmpty(motivo)}"> [[#{notificacion.actualizacion.motivo}]] </p>
-    <p>[[#{notificacion.actualizacion.empresa}]]</p>
-    <p>[[#{notificacion.agradecimiento}]]</p>
-</body>
+    <head><meta charset="UTF-8"><title>Actualización de pedido</title></head>
+    <body style="font-family:Arial,sans-serif;color:#333;line-height:1.6">
+        <h2 th:text="#{aplicacion.titulo}">Pejibayera del Este</h2>
+
+        <h3 th:text="${#messages.msg('notificacion.actualizacion.titulo', idPedido)}">
+            Actualización del pedido #1
+        </h3>
+
+        <p th:text="${#messages.msg('notificacion.actualizacion.saludo', nombre)}">
+            Hola Cliente, el estado de tu pedido cambió.
+        </p>
+
+        <p th:utext="${#messages.msg('notificacion.actualizacion.estado.anterior', '<strong>' + estadoAnterior + '</strong>')}">
+            Estado anterior: <strong>Pendiente</strong>
+        </p>
+
+        <p th:utext="${#messages.msg('notificacion.actualizacion.estado.nuevo', '<strong>' + estadoNuevo + '</strong>')}">
+            Estado nuevo: <strong>Confirmado</strong>
+        </p>
+
+        <p th:if="${motivo != null and !#strings.isEmpty(motivo)}"
+           th:text="${#messages.msg('notificacion.actualizacion.motivo', motivo)}">
+            Motivo:
+        </p>
+
+        <p th:text="${#messages.msg('notificacion.actualizacion.empresa', empresa)}">
+            Empresa: Empresa
+        </p>
+
+        <p th:text="#{notificacion.agradecimiento}">
+            Gracias por formar parte de Pejibayera del Este.
+        </p>
+    </body>
 </html>

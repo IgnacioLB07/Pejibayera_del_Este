@@ -1,0 +1,263 @@
+<!-- FRAGMENTO 1: ALERTAS / MENSAJES -->
+<div th:fragment="mensajes">
+    <div th:if="${todoOk}"
+         class="alert alert-success"
+         th:text="${todoOk}">
+    </div>
+
+    <div th:if="${error}"
+         class="alert alert-danger"
+         th:text="${error}">
+    </div>
+</div>
+
+<!-- FRAGMENTO 2: FORMULARIO DE PRODUCTO -->
+<section th:fragment="formulario" class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h4 id="tituloFormulario" class="mb-0">
+            Agregar producto
+        </h4>
+    </div>
+
+    <div class="card-body">
+        <form th:action="@{/producto/guardar}"
+              th:object="${producto}"
+              method="post"
+              enctype="multipart/form-data"
+              id="formProducto">
+
+            <input type="hidden"
+                   th:field="*{idProducto}"
+                   id="idProducto">
+
+            <div class="row g-3">
+                <!-- NOMBRE -->
+                <div class="col-md-6">
+                    <label class="form-label">Nombre del producto</label>
+                    <input type="text"
+                           class="form-control"
+                           th:field="*{nombre}"
+                           required>
+                </div>
+
+                <!-- PRECIO -->
+                <div class="col-md-3">
+                    <label class="form-label">Precio (₡)</label>
+                    <input type="number"
+                           class="form-control"
+                           th:field="*{precio}"
+                           min="0.01"
+                           step="0.01"
+                           required>
+                </div>
+
+                <!-- EXISTENCIAS -->
+                <div class="col-md-3">
+                    <label class="form-label">Existencias</label>
+                    <input type="number"
+                           class="form-control"
+                           th:field="*{existencias}"
+                           min="0"
+                           required>
+                </div>
+
+                <!-- DETALLE -->
+                <div class="col-md-12">
+                    <label class="form-label">Descripción</label>
+                    <textarea class="form-control"
+                              th:field="*{detalle}"
+                              rows="3"
+                              required></textarea>
+                </div>
+
+                <!-- CATEGORÍA -->
+                <div class="col-md-6">
+                    <label class="form-label">Categoría</label>
+                    <select class="form-select"
+                            name="idCategoria"
+                            id="idCategoria"
+                            required>
+                        <option value="">Seleccione una categoría</option>
+                        <option th:each="c : ${categorias}"
+                                th:value="${c.idCategoria}"
+                                th:text="${c.nombre}">
+                        </option>
+                    </select>
+                </div>
+
+                <!-- EMPRESA: SOLO SUPERADMINISTRADOR -->
+                <div class="col-md-6" th:if="${empresas != null}">
+                    <label class="form-label">Empresa</label>
+                    <select class="form-select"
+                            name="idEmpresa"
+                            id="idEmpresa"
+                            required>
+                        <option value="">Seleccione una empresa</option>
+                        <option th:each="e : ${empresas}"
+                                th:value="${e.idEmpresa}"
+                                th:text="|Empresa #${e.idEmpresa}|">
+                        </option>
+                    </select>
+                </div>
+
+                <!-- EMPRESA ASIGNADA AL ADMINISTRADOR -->
+                <div class="col-md-6"
+                     th:if="${empresaAsignada != null}">
+                    <label class="form-label">Empresa asignada</label>
+                    <input type="text"
+                           class="form-control"
+                           th:value="|Empresa #${empresaAsignada.idEmpresa}|"
+                           disabled>
+                </div>
+
+                <!-- IMAGEN -->
+                <div class="col-md-12">
+                    <label class="form-label">
+                        Imagen del producto
+                    </label>
+
+                    <input type="file"
+                           class="form-control"
+                           name="imagenFile"
+                           id="imagenFile"
+                           accept="image/jpeg,image/png">
+
+                    <small class="text-muted">
+                        Formatos JPG y PNG. Tamaño máximo: 2 MB.
+                    </small>
+
+                    <div>
+                        <img id="vistaPrevia"
+                             alt="Vista previa del producto">
+                    </div>
+
+                    <small id="imagenActual"
+                           class="text-muted d-block mt-2">
+                    </small>
+                </div>
+            </div>
+
+            <!-- BOTONES -->
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit"
+                        class="btn btn-success"
+                        id="btnGuardar">
+                    Guardar producto
+                </button>
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        id="btnLimpiarProducto">
+                    Limpiar
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- FRAGMENTO 3: TABLA DE PRODUCTOS -->
+<section th:fragment="tabla" class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h4 class="mb-0">Productos registrados</h4>
+    </div>
+
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Imagen</th>
+                        <th>Producto</th>
+                        <th>Precio</th>
+                        <th>Existencias</th>
+                        <th>Categoría</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr th:each="p : ${productos}">
+                        <td th:text="${p.idProducto}"></td>
+
+                        <td>
+                            <img th:if="${p.rutaImagen != null and !#strings.isEmpty(p.rutaImagen)}"
+                                 th:src="${p.rutaImagen}"
+                                 class="imagen-producto"
+                                 th:alt="${p.nombre}">
+
+                            <span th:unless="${p.rutaImagen != null and !#strings.isEmpty(p.rutaImagen)}">
+                                Sin imagen
+                            </span>
+                        </td>
+
+                        <td>
+                            <strong th:text="${p.nombre}"></strong>
+                            <br>
+                            <small class="text-muted"
+                                   th:text="${p.detalle}">
+                            </small>
+                        </td>
+
+                        <td th:text="|₡${#numbers.formatDecimal(p.precio, 1, 'COMMA', 2, 'POINT')}|"></td>
+
+                        <td th:text="${p.existencias}"></td>
+
+                        <td th:text="${p.categoria.nombre}"></td>
+
+                        <td>
+                            <span th:if="${p.activo}"
+                                  class="badge bg-success">
+                                Activo
+                            </span>
+
+                            <span th:unless="${p.activo}"
+                                  class="badge bg-secondary">
+                                Inactivo
+                            </span>
+                        </td>
+
+                        <td>
+                            <button type="button"
+                                    class="btn btn-sm btn-warning mb-1 btn-editar"
+                                    th:if="${p.activo}"
+                                    th:data-id="${p.idProducto}"
+                                    th:data-nombre="${p.nombre}"
+                                    th:data-detalle="${p.detalle}"
+                                    th:data-precio="${p.precio}"
+                                    th:data-existencias="${p.existencias}"
+                                    th:data-categoria="${p.categoria.idCategoria}"
+                                    th:data-empresa="${p.empresa.idEmpresa}"
+                                    th:data-imagen="${p.rutaImagen}">
+                                Editar
+                            </button>
+
+                            <form th:if="${p.activo}"
+                                  th:action="@{/producto/eliminar}"
+                                  method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('¿Desea desactivar este producto?');">
+
+                                <input type="hidden"
+                                       name="idProducto"
+                                       th:value="${p.idProducto}">
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-danger mb-1">
+                                    Desactivar
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+
+                    <tr th:if="${productos == null or productos.empty}">
+                        <td colspan="8" class="text-center py-4">
+                            No hay productos registrados.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
