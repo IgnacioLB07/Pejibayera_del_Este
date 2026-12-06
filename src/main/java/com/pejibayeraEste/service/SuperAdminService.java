@@ -1,3 +1,4 @@
+
 package com.pejibayeraEste.service;
 
 import com.pejibayeraEste.domain.Pedido;
@@ -6,17 +7,25 @@ import com.pejibayeraEste.repository.PedidoRepository;
 import com.pejibayeraEste.repository.UsuarioRepository;
 import java.math.BigDecimal;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 public class SuperAdminService {
 
     private final UsuarioRepository usuarioRepository;
     private final EmpresaRepository empresaRepository;
     private final PedidoRepository pedidoRepository;
+
+    public SuperAdminService(
+            UsuarioRepository usuarioRepository,
+            EmpresaRepository empresaRepository,
+            PedidoRepository pedidoRepository) {
+
+        this.usuarioRepository = usuarioRepository;
+        this.empresaRepository = empresaRepository;
+        this.pedidoRepository = pedidoRepository;
+    }
 
     @Transactional(readOnly = true)
     public long contarClientes() {
@@ -46,6 +55,6 @@ public class SuperAdminService {
 
     @Transactional(readOnly = true)
     public List<Pedido> listarPedidosEmpresas() {
-        return pedidoRepository.findByUsuario_Rol_NombreOrderByFechaDesc("Empresa");
+        return pedidoRepository.findAllByOrderByFechaDesc();
     }
 }

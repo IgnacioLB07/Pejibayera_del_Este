@@ -1,3 +1,4 @@
+
 package com.pejibayeraEste.domain;
 
 import jakarta.persistence.Column;
@@ -12,15 +13,9 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import java.util.HashSet;
 import java.util.Set;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 @Entity
 @Table(name = "rol")
-@Getter
-@Setter
-@NoArgsConstructor
 public class Rol {
 
     @Id
@@ -42,11 +37,38 @@ public class Rol {
     )
     private Set<Permiso> permisos = new HashSet<>();
 
+    public Rol() {
+    }
+
+    public Integer getIdRol() {
+        return idRol;
+    }
+
+    public void setIdRol(Integer idRol) {
+        this.idRol = idRol;
+    }
+
     public String getNombre() {
-        return this.nombre;
+        return nombre;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public Set<Permiso> getPermisos() {
-        return this.permisos;
+        return permisos;
+    }
+
+    public void setPermisos(Set<Permiso> permisos) {
+        this.permisos = permisos;
     }
 }

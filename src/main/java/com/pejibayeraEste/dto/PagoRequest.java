@@ -19,4 +19,15 @@ public class PagoRequest {
 
     // Identificador de la sesión de pago de la pasarela.
     private String referenciaTransaccion;
+
+    public Integer getIdPedido() {
+        return this.idPedido;
+    }
+
+    public String getMetodoPago() {
+        return this.metodoPago;
+    }
+    
+    
+    
 }

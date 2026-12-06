@@ -1,24 +1,16 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package com.pejibayeraEste.domain;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "factura")
-@Getter
-@Setter
-@NoArgsConstructor
 public class Factura {
-      @Id
+
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_factura")
     private Integer idFactura;
@@ -41,6 +33,62 @@ public class Factura {
     @Column(name = "estado", nullable = false, length = 30)
     private String estado = "Emitida";
 
+    // Constructor vacío requerido por JPA
+    public Factura() {
+    }
+
+    // Getters
+
+    public Integer getIdFactura() {
+        return this.idFactura;
+    }
+
+    public String getNumeroFactura() {
+        return this.numeroFactura;
+    }
+
+    public Pedido getPedido() {
+        return this.pedido;
+    }
+
+    public BigDecimal getTotal() {
+        return this.total;
+    }
+
+    public LocalDateTime getFechaEmision() {
+        return this.fechaEmision;
+    }
+
+    public String getEstado() {
+        return this.estado;
+    }
+
+    // Setters
+
+    public void setIdFactura(Integer idFactura) {
+        this.idFactura = idFactura;
+    }
+
+    public void setNumeroFactura(String numeroFactura) {
+        this.numeroFactura = numeroFactura;
+    }
+
+    public void setPedido(Pedido pedido) {
+        this.pedido = pedido;
+    }
+
+    public void setTotal(BigDecimal total) {
+        this.total = total;
+    }
+
+    public void setFechaEmision(LocalDateTime fechaEmision) {
+        this.fechaEmision = fechaEmision;
+    }
+
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
+
     @PrePersist
     public void establecerValoresIniciales() {
 
@@ -52,9 +100,4 @@ public class Factura {
             estado = "Emitida";
         }
     }
-    
-
-    
-    
-    
 }

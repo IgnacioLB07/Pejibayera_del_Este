@@ -1,3 +1,4 @@
+
 package com.pejibayeraEste.domain;
 
 import jakarta.persistence.Column;
@@ -14,15 +15,9 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 @Entity
 @Table(name = "usuario")
-@Getter
-@Setter
-@NoArgsConstructor
 public class Usuario {
 
     @Id
@@ -30,11 +25,7 @@ public class Usuario {
     @Column(name = "id_usuario")
     private Integer idUsuario;
 
-    public Integer getIdUsuario() {
-        return this.idUsuario;
-    }
-
-    // Puede ser null, por ejemplo, para un superadministrador o cliente general.
+    // Puede ser null para clientes generales o superadministradores.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_empresa")
     private Empresa empresa;
@@ -71,25 +62,39 @@ public class Usuario {
     @Column(name = "estado", nullable = false)
     private Boolean activo = true;
 
-    public void setActivo(Boolean activo) {
-        this.activo = activo;
-    }
-
     @Column(name = "fecha_registro", nullable = false, updatable = false)
     private LocalDateTime fechaRegistro;
 
-    @PrePersist
-    private void establecerValoresIniciales() {
-        if (fechaRegistro == null) {
-            fechaRegistro = LocalDateTime.now();
-        }
-        if (activo == null) {
-            activo = true;
-        }
+    @Column(name = "recibir_notificaciones_plataforma", nullable = false)
+    private Boolean recibirNotificacionesPlataforma = true;
+
+    @Column(name = "recibir_notificaciones_correo", nullable = false)
+    private Boolean recibirNotificacionesCorreo = true;
+
+    // Constructor vacío requerido por JPA
+    public Usuario() {
+    }
+
+    // GETTERS
+
+    public Integer getIdUsuario() {
+        return this.idUsuario;
+    }
+
+    public Empresa getEmpresa() {
+        return this.empresa;
     }
 
     public Rol getRol() {
         return this.rol;
+    }
+
+    public String getNombre() {
+        return this.nombre;
+    }
+
+    public String getApellido() {
+        return this.apellido;
     }
 
     public String getCorreo() {
@@ -100,12 +105,38 @@ public class Usuario {
         return this.password;
     }
 
+    public String getTelefono() {
+        return this.telefono;
+    }
+
     public Boolean getActivo() {
         return this.activo;
     }
 
-    public Empresa getEmpresa() {
-        return this.empresa;
+    public LocalDateTime getFechaRegistro() {
+        return this.fechaRegistro;
+    }
+
+    public Boolean getRecibirNotificacionesPlataforma() {
+        return this.recibirNotificacionesPlataforma;
+    }
+
+    public Boolean getRecibirNotificacionesCorreo() {
+        return this.recibirNotificacionesCorreo;
+    }
+
+    // SETTERS
+
+    public void setIdUsuario(Integer idUsuario) {
+        this.idUsuario = idUsuario;
+    }
+
+    public void setEmpresa(Empresa empresa) {
+        this.empresa = empresa;
+    }
+
+    public void setRol(Rol rol) {
+        this.rol = rol;
     }
 
     public void setNombre(String nombre) {
@@ -128,11 +159,38 @@ public class Usuario {
         this.telefono = telefono;
     }
 
-    public void setRol(Rol rol) {
-        this.rol = rol;
+    public void setActivo(Boolean activo) {
+        this.activo = activo;
     }
 
-    public void setEmpresa(Empresa empresa) {
-        this.empresa = empresa;
+    public void setFechaRegistro(LocalDateTime fechaRegistro) {
+        this.fechaRegistro = fechaRegistro;
+    }
+
+    public void setRecibirNotificacionesPlataforma(Boolean recibirNotificacionesPlataforma) {
+        this.recibirNotificacionesPlataforma = recibirNotificacionesPlataforma;
+    }
+
+    public void setRecibirNotificacionesCorreo(Boolean recibirNotificacionesCorreo) {
+        this.recibirNotificacionesCorreo = recibirNotificacionesCorreo;
+    }
+
+    // Valores iniciales
+    @PrePersist
+    private void establecerValoresIniciales() {
+
+        if (fechaRegistro == null) {
+            fechaRegistro = LocalDateTime.now();
+        }
+
+        if (activo == null) {
+            activo = true;
+        }
+        if (recibirNotificacionesPlataforma == null) {
+            recibirNotificacionesPlataforma = true;
+        }
+        if (recibirNotificacionesCorreo == null) {
+            recibirNotificacionesCorreo = true;
+        }
     }
 }

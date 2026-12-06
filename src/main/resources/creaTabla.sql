@@ -60,6 +60,8 @@ CREATE TABLE usuario (
     telefono VARCHAR(20),
     estado TINYINT(1) NOT NULL DEFAULT 1,
     fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    recibir_notificaciones_plataforma TINYINT(1) NOT NULL DEFAULT 1,
+    recibir_notificaciones_correo TINYINT(1) NOT NULL DEFAULT 1,
 
     UNIQUE (correo),
 
@@ -171,6 +173,76 @@ CREATE TABLE detalle_pedido (
 );
 
 
+-- Tablas agregadas para pagos, facturación y auditoría.
+CREATE TABLE pago (
+    id_pago INT AUTO_INCREMENT PRIMARY KEY,
+    id_pedido INT NOT NULL,
+    metodo_pago VARCHAR(50) NOT NULL,
+    monto DECIMAL(10,2) NOT NULL,
+    estado VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE',
+    referencia_transaccion VARCHAR(255),
+    fecha_pago DATETIME NULL,
+    fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    comprobante_enviado TINYINT(1) NOT NULL DEFAULT 0,
+    UNIQUE (id_pedido),
+    FOREIGN KEY (id_pedido) REFERENCES pedido(id_pedido),
+    CHECK (monto >= 0)
+);
+
+CREATE TABLE factura (
+    id_factura INT AUTO_INCREMENT PRIMARY KEY,
+    numero_factura VARCHAR(50) NOT NULL,
+    id_pedido INT NOT NULL,
+    total DECIMAL(12,2) NOT NULL,
+    fecha_emision DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    estado VARCHAR(30) NOT NULL DEFAULT 'Emitida',
+    UNIQUE (numero_factura),
+    UNIQUE (id_pedido),
+    FOREIGN KEY (id_pedido) REFERENCES pedido(id_pedido),
+    CHECK (total >= 0)
+);
+
+CREATE TABLE auditoria (
+    id_auditoria INT AUTO_INCREMENT PRIMARY KEY,
+    id_empresa INT NULL,
+    usuario VARCHAR(150),
+    accion VARCHAR(250) NOT NULL,
+    detalle VARCHAR(500),
+    fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ip VARCHAR(50)
+);
+
+
+-- HU-03: bandeja de notificaciones del cliente.
+CREATE TABLE notificacion (
+    id_notificacion INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    id_pedido INT NULL,
+    tipo VARCHAR(40) NOT NULL,
+    titulo VARCHAR(150) NOT NULL,
+    mensaje VARCHAR(1000) NOT NULL,
+    fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    leida TINYINT(1) NOT NULL DEFAULT 0,
+    INDEX idx_notificacion_usuario_fecha (id_usuario, fecha_creacion),
+    INDEX idx_notificacion_pedido (id_pedido),
+    FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario),
+    FOREIGN KEY (id_pedido) REFERENCES pedido(id_pedido)
+);
+
+-- HU-04: cada transición de estado queda registrada para el seguimiento del pedido.
+CREATE TABLE historial_estado_pedido (
+    id_historial INT AUTO_INCREMENT PRIMARY KEY,
+    id_pedido INT NOT NULL,
+    estado_anterior VARCHAR(30) NULL,
+    estado_nuevo VARCHAR(30) NOT NULL,
+    motivo VARCHAR(500) NULL,
+    usuario_responsable VARCHAR(150) NULL,
+    fecha_cambio DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_historial_pedido_fecha (id_pedido, fecha_cambio),
+    FOREIGN KEY (id_pedido) REFERENCES pedido(id_pedido)
+);
+
+
 INSERT INTO rol (nombre, descripcion) VALUES
 ('Superadministrador', 'Administra toda la plataforma'),
 ('Administrador', 'Administra una empresa'),
@@ -220,12 +292,9 @@ WHERE nombre IN (
     'Consultar catalogo'
 );
 
-CREATE USER 'pejibayera_app'@'localhost'
-IDENTIFIED BY 'shelosXD11'; -- con esto sirve para meter a la base cada integrante
-
-GRANT SELECT, INSERT, UPDATE, DELETE
-ON pejibayera_del_este.*
-TO 'pejibayera_app'@'localhost';
+-- La creación del usuario MySQL es específica de cada equipo.
+-- Configure un usuario y una contraseña propios fuera de este script.
+-- No comparta credenciales en el repositorio.
 
 USE pejibayera_del_este;
 -- Registrar empresa principal
@@ -349,11 +418,11 @@ SELECT
 FROM usuario
 ORDER BY id_usuario;
 
--- Eliminar las cuentas de todos los clientes
-DELETE u
-FROM usuario u
-INNER JOIN rol r ON u.id_rol = r.id_rol
-WHERE r.nombre = 'Cliente';
+-- LIMPIEZA DE DATOS (DESACTIVADA PARA EVITAR PÉRDIDA ACCIDENTAL):
+-- DELETE u
+-- FROM usuario u
+-- INNER JOIN rol r ON u.id_rol = r.id_rol
+-- WHERE r.nombre = 'Cliente';
 
 SELECT COUNT(*) AS clientes_restantes
 FROM usuario u
@@ -391,22 +460,14 @@ INNER JOIN producto p
     ON dp.id_producto = p.id_producto;
     
 USE pejibayera_del_este;
-SET SQL_SAFE_UPDATES = 0;
-
--- 1. Eliminar los detalles de los pedidos
-DELETE FROM detalle_pedido;
-
--- 2. Eliminar todos los pedidos
-DELETE FROM pedido;
-
--- 3. Eliminar los productos de los carritos
-DELETE FROM detalle_carrito;
-
--- 4. Eliminar los carritos
-DELETE FROM carrito;
-
--- 5. Eliminar todos los usuarios
-DELETE FROM usuario;
+-- Las siguientes operaciones de limpieza se dejan comentadas.
+-- No ejecutarlas en una base de datos que contenga información que se desea conservar.
+-- SET SQL_SAFE_UPDATES = 0;
+-- DELETE FROM detalle_pedido;
+-- DELETE FROM pedido;
+-- DELETE FROM detalle_carrito;
+-- DELETE FROM carrito;
+-- DELETE FROM usuario;
     
     
 SELECT COUNT(*) AS total_usuarios FROM usuario;

@@ -1,6 +1,7 @@
 package com.pejibayeraEste;
 
 import com.pejibayeraEste.service.CustomUserDetailsService;
+import jakarta.servlet.DispatcherType;
 import java.util.Locale;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
@@ -30,8 +31,7 @@ public class ProjectConfig implements WebMvcConfigurer {
         registry.addViewController("/info/listado").setViewName("info/listado");
         registry.addViewController("/login").setViewName("autenticacion/login");
         registry.addViewController("/registro").setViewName("autenticacion/register");
-        // /perfil/listado requiere autenticacion; se conserva como vista directa.
-        registry.addViewController("/perfil/listado").setViewName("perfil/listado");
+        registry.addViewController("/admin/listado").setViewName("admin/listado");
     }
 
     @Bean
@@ -74,9 +74,6 @@ public class ProjectConfig implements WebMvcConfigurer {
         return messageSource;
     }
 
-    /**
-     * Codifica las contrasenas antes de almacenarlas en la tabla usuario.
-     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -84,67 +81,38 @@ public class ProjectConfig implements WebMvcConfigurer {
 
     @Bean
     public AuthenticationProvider authenticationProvider(
-            CustomUserDetailsService userDetailsService,
-            PasswordEncoder passwordEncoder) {
+            CustomUserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         return provider;
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
             AuthenticationProvider authenticationProvider) throws Exception {
-
         http.authenticationProvider(authenticationProvider)
-                .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/webhook/stripe")
-                )
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/webhook/stripe"))
+                .exceptionHandling(exceptions -> exceptions.accessDeniedPage("/error/403"))
                 .authorizeHttpRequests(auth -> auth
-                // Páginas y recursos públicos
-                .requestMatchers(
-                        "/", "/info/**", "/catalogo/**", "/login",
-                        "/registro", "/registro/**", "/error",
-                        "/css/**", "/js/**", "/images/**", "/fav/**",
-                        "/favicon.ico", "/webjars/**",
-                        "/webhook/stripe"
-                ).permitAll()
-                // Solo SuperAdministrador
-                .requestMatchers(
-                        "/admin/**",
-                        "/empresa/**"
-                ).hasAuthority("ROLE_SUPERADMINISTRADOR")
-                // Administrador y SuperAdministrador
-                // (la pertenencia a la empresa se valida en cada controlador)
-                .requestMatchers(
-                        "/categoria/**",
-                        "/producto/**",
-                        "/pedido/gestion/**"
-                ).hasAnyAuthority(
-                        "ROLE_SUPERADMINISTRADOR",
-                        "ROLE_ADMINISTRADOR"
-                )
-                // Carrito solo para clientes
-                .requestMatchers("/carrito/**")
-                .hasAuthority("ROLE_CLIENTE")
-                // Perfil y pedidos personales
-                .requestMatchers("/perfil/**", "/pedido/**")
-                .authenticated()
-                .anyRequest().authenticated()
-                )
-                .formLogin(form -> form
-                .loginPage("/login")
-                .usernameParameter("username")
-                .passwordParameter("password")
-                .defaultSuccessUrl("/", true)
-                .permitAll()
-                )
-                .logout(logout -> logout
-                .logoutUrl("/logout")
-                .logoutSuccessUrl("/login?logout")
-                .permitAll()
-                );
-
+                .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
+                .requestMatchers("/error/403").permitAll()
+                .requestMatchers("/", "/info/**", "/catalogo/**", "/login", "/registro", "/registro/**",
+                        "/error", "/css/**", "/js/**", "/images/**", "/fav/**", "/favicon.ico",
+                        "/webjars/**", "/webhook/stripe").permitAll()
+                // El controlador aplica además el aislamiento por empresa.
+                .requestMatchers("/facturas/admin/**")
+                .hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERADMINISTRADOR")
+                .requestMatchers("/admin/**", "/empresa/**").hasAuthority("ROLE_SUPERADMINISTRADOR")
+                .requestMatchers("/categoria/**", "/producto/**", "/pedido/gestion/**")
+                .hasAnyAuthority("ROLE_SUPERADMINISTRADOR", "ROLE_ADMINISTRADOR")
+                .requestMatchers("/carrito/**").hasAuthority("ROLE_CLIENTE")
+                .requestMatchers("/perfil/**", "/pedido/**", "/notificaciones/**").authenticated()
+                .anyRequest().authenticated())
+                .formLogin(form -> form.loginPage("/login")
+                .usernameParameter("username").passwordParameter("password")
+                .defaultSuccessUrl("/", true).permitAll())
+                .logout(logout -> logout.logoutUrl("/logout")
+                .logoutSuccessUrl("/login?logout").permitAll());
         return http.build();
     }
 }

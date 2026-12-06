@@ -128,12 +128,18 @@
                                                    name="idPedido"
                                                    th:value="${p.idPedido}"/>
 
+                                            <input type="text"
+                                                   name="motivo"
+                                                   class="form-control form-control-sm mb-2"
+                                                   maxlength="500"
+                                                   placeholder="Motivo de cancelación"
+                                                   aria-label="Motivo de cancelación"
+                                                   required/>
+
                                             <button type="submit"
                                                     class="btn btn-outline-danger btn-sm">
-
                                                 <i class="fas fa-times-circle me-1"></i>
                                                 Cancelar
-
                                             </button>
 
                                         </form>

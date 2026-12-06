@@ -4,10 +4,12 @@ import com.pejibayeraEste.domain.Categoria;
 import com.pejibayeraEste.domain.Empresa;
 import com.pejibayeraEste.domain.Rol;
 import com.pejibayeraEste.domain.Usuario;
+import com.pejibayeraEste.service.AuditoriaService;
 import com.pejibayeraEste.service.CategoriaService;
 import com.pejibayeraEste.service.EmpresaService;
 import com.pejibayeraEste.service.UsuarioService;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -27,12 +29,15 @@ public class CategoriaController {
     private final CategoriaService categoriaService;
     private final EmpresaService empresaService;
     private final UsuarioService usuarioService;
+    private final AuditoriaService auditoriaService;
 
     public CategoriaController(CategoriaService categoriaService,
-            EmpresaService empresaService, UsuarioService usuarioService) {
+            EmpresaService empresaService, UsuarioService usuarioService,
+            AuditoriaService auditoriaService) {
         this.categoriaService = categoriaService;
         this.empresaService = empresaService;
         this.usuarioService = usuarioService;
+        this.auditoriaService = auditoriaService;
     }
 
     @GetMapping("/listado")
@@ -60,6 +65,7 @@ public class CategoriaController {
             BindingResult resultado,
             @RequestParam(required = false) Integer idEmpresa,
             Authentication authentication,
+            HttpServletRequest request,
             RedirectAttributes redirectAttributes) {
 
         if (resultado.hasErrors()) {
@@ -83,7 +89,12 @@ public class CategoriaController {
 
             Empresa empresa = obtenerEmpresaParaGuardar(usuario, idEmpresa);
             categoria.setEmpresa(empresa);
-            categoriaService.save(categoria);
+            boolean nueva = categoria.getIdCategoria() == null;
+            Categoria categoriaGuardada = categoriaService.save(categoria);
+            auditoriaService.registrar(authentication.getName(),
+                    nueva ? "Crear categoría" : "Editar categoría",
+                    "Categoría: " + categoriaGuardada.getNombre(), request.getRemoteAddr(),
+                    empresa.getIdEmpresa());
 
             redirectAttributes.addFlashAttribute("todoOk", "La categoría se guardó correctamente.");
         } catch (IllegalArgumentException | IllegalStateException | AccessDeniedException ex) {
@@ -95,7 +106,8 @@ public class CategoriaController {
 
     @PostMapping("/eliminar")
     public String eliminar(@RequestParam Integer idCategoria,
-            Authentication authentication, RedirectAttributes redirectAttributes) {
+            Authentication authentication, HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
         try {
             Usuario usuario = obtenerUsuarioActual(authentication);
             Categoria categoria = categoriaService.getCategoria(idCategoria).orElse(null);
@@ -105,7 +117,11 @@ public class CategoriaController {
             }
 
             comprobarPropiedad(usuario, categoria.getEmpresa());
+            Integer idEmpresa = categoria.getEmpresa() != null ? categoria.getEmpresa().getIdEmpresa() : null;
+            String nombreCategoria = categoria.getNombre();
             categoriaService.delete(idCategoria);
+            auditoriaService.registrar(authentication.getName(), "Eliminar categoría",
+                    "Categoría: " + nombreCategoria, request.getRemoteAddr(), idEmpresa);
             redirectAttributes.addFlashAttribute("todoOk", "La categoría se eliminó correctamente.");
         } catch (IllegalArgumentException | IllegalStateException | AccessDeniedException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());

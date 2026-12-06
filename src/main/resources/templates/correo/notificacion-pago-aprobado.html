@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Pago aprobado</title></head>
+<body style="font-family:Arial,sans-serif;color:#333;line-height:1.6">
+    <h2>Pejibayera del Este</h2>
+    <h3>¡Tu pago fue aprobado!</h3>
+    <p>Hola <span th:text="${nombre}">Cliente</span>, confirmamos el pago de tu pedido.</p>
+    <p>Pedido: <strong>#<span th:text="${idPedido}">1</span></strong></p>
+    <p>Empresa: <span th:text="${empresa}">Empresa</span></p>
+    <p>Total: <strong>₡<span th:text="${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong></p>
+    <p>Tu pedido quedó confirmado. Gracias por tu compra.</p>
+</body>
+</html>

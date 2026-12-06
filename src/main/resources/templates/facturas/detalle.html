@@ -105,9 +105,32 @@
                         Gracias por realizar tu compra.
                     </p>
 
+                    <!-- Descargar factura PDF -->
+                    <a th:href="@{/facturas/pedido/{id}/pdf(
+                           id=${factura.pedido.idPedido})}"
+                       class="btn btn-danger me-2 mb-2">
+
+                        <i class="fas fa-file-pdf"></i>
+                        Descargar PDF
+
+                    </a>
+
+                    <!-- Volver al historial -->
+                    <a th:href="@{/facturas/listado}"
+                       class="btn btn-secondary me-2 mb-2">
+
+                        <i class="fas fa-list"></i>
+                        Mis facturas
+
+                    </a>
+
+                    <!-- Volver al inicio -->
                     <a th:href="@{/}"
-                       class="btn btn-primary">
+                       class="btn btn-primary mb-2">
+
+                        <i class="fas fa-home"></i>
                         Volver al inicio
+
                     </a>
 
                 </div>

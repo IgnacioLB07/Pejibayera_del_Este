@@ -1,8 +1,11 @@
 package com.pejibayeraEste.controller;
 
 import com.pejibayeraEste.domain.Empresa;
+import com.pejibayeraEste.service.AuditoriaService;
 import com.pejibayeraEste.service.EmpresaService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -18,53 +21,63 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class EmpresaController {
 
     private final EmpresaService empresaService;
+    private final AuditoriaService auditoriaService;
 
-    public EmpresaController(EmpresaService empresaService) {
+    public EmpresaController(EmpresaService empresaService, AuditoriaService auditoriaService) {
         this.empresaService = empresaService;
+        this.auditoriaService = auditoriaService;
     }
 
     @GetMapping("/listado")
     public String listado(Model model) {
-        var empresas = empresaService.getEmpresas(false);
-        model.addAttribute("empresas", empresas);
-        model.addAttribute("totalEmpresas", empresas.size());
-        return "empresa/listado";
+        model.addAttribute("empresas", empresaService.getEmpresas(false));
+        model.addAttribute("empresa", new Empresa());
+        model.addAttribute("totalEmpresas", empresaService.getEmpresas(false).size());
+        return "admin/empresas";
     }
 
     @PostMapping("/guardar")
-    public String guardar(
-            @Valid @ModelAttribute Empresa empresa,
-            BindingResult bindingResult,
-            RedirectAttributes redirectAttributes) {
-
+    public String guardar(@Valid @ModelAttribute Empresa empresa,
+            BindingResult bindingResult, RedirectAttributes redirectAttributes,
+            Authentication authentication, HttpServletRequest request) {
         if (bindingResult.hasErrors()) {
-            redirectAttributes.addFlashAttribute("error",
-                    "Revise los datos del formulario de empresa.");
-            return "redirect:/empresa/listado";
+            redirectAttributes.addFlashAttribute("error", "Revise los datos del formulario de empresa.");
+            return "redirect:/admin/empresas";
         }
-
         try {
-            empresaService.save(empresa);
-            redirectAttributes.addFlashAttribute("todoOk",
-                    "La empresa se guardó correctamente.");
+            boolean nueva = empresa.getIdEmpresa() == null;
+            Empresa guardada = empresaService.save(empresa);
+            String estado = Boolean.TRUE.equals(guardada.getActivo()) ? "activa" : "suspendida";
+            auditoriaService.registrar(
+                    authentication != null ? authentication.getName() : "desconocido",
+                    nueva ? "Crear empresa" : "Editar empresa",
+                    "Empresa: " + guardada.getNombre() + "; estado: " + estado,
+                    request.getRemoteAddr(), guardada.getIdEmpresa());
+            redirectAttributes.addFlashAttribute("todoOk", "La empresa se guardó correctamente.");
         } catch (RuntimeException ex) {
             redirectAttributes.addFlashAttribute("error",
                     "No fue posible guardar la empresa. Verifique los datos e inténtelo nuevamente.");
         }
-        return "redirect:/empresa/listado";
+        return "redirect:/admin/empresas";
     }
 
     @PostMapping("/eliminar")
-    public String eliminar(
-            @RequestParam Integer idEmpresa,
-            RedirectAttributes redirectAttributes) {
+    public String eliminar(@RequestParam Integer idEmpresa,
+            RedirectAttributes redirectAttributes, Authentication authentication,
+            HttpServletRequest request) {
         try {
+            Empresa empresa = empresaService.getEmpresa(idEmpresa)
+                    .orElseThrow(() -> new IllegalArgumentException("La empresa no existe."));
+            String nombre = empresa.getNombre();
             empresaService.delete(idEmpresa);
-            redirectAttributes.addFlashAttribute("todoOk",
-                    "La empresa se eliminó correctamente.");
+            auditoriaService.registrar(
+                    authentication != null ? authentication.getName() : "desconocido",
+                    "Eliminar empresa", "Empresa: " + nombre,
+                    request.getRemoteAddr(), idEmpresa);
+            redirectAttributes.addFlashAttribute("todoOk", "La empresa se eliminó correctamente.");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/empresa/listado";
+        return "redirect:/admin/empresas";
     }
 }

@@ -76,6 +76,11 @@
                             [[#{plantilla.perfil}]]
                         </a>
                     </li>
+                    <li class="nav-item px-2" sec:authorize="isAuthenticated()">
+                        <a class="nav-link text-dark fw-semibold fs-5 custom-nav-link" th:href="@{/notificaciones}">
+                            <i class="fas fa-bell me-1"></i>Notificaciones
+                        </a>
+                    </li>
                 </ul>
 
                 <!-- Subtítulo de Idioma a la derecha (Dropdown) -->

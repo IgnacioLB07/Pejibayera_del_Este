@@ -58,7 +58,7 @@
                                    name="correo"
                                    th:value="${usuario != null ? usuario.correo : ''}"
                                    placeholder="correo@ejemplo.com"
-                                   required/>
+                                   readonly="readonly"/>
 
                         </div>
 
@@ -78,23 +78,6 @@
 
                         </div>
 
-                        <div class="mb-3">
-
-                            <label for="direccion" class="form-label">
-                                [[#{registro.direccion}]]
-                            </label>
-
-                            <textarea class="form-control"
-                                      id="direccion"
-                                      name="direccion"
-                                      rows="2"
-                                      th:text="${usuario != null ? usuario.direccion : ''}"
-                                      placeholder="Ingrese su dirección"
-                                      required>
-                            </textarea>
-
-                        </div>
-
                         <div class="d-grid mt-4">
 
                             <button type="submit" class="btn btn-primary">
@@ -105,6 +88,30 @@
 
                     </form>
 
+                    <hr class="my-4"/>
+                    <h4 class="fw-bold mb-3">Preferencias de notificación</h4>
+                    <p class="text-muted">Elegí cómo querés recibir avisos de tu cuenta y tus pedidos.</p>
+                    <form th:action="@{/perfil/preferencias}" method="post">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="recibirNotificacionesPlataforma"
+                                   name="recibirNotificacionesPlataforma" value="true"
+                                   th:checked="${usuario.recibirNotificacionesPlataforma}"/>
+                            <label class="form-check-label" for="recibirNotificacionesPlataforma">
+                                Recibir notificaciones dentro de la plataforma
+                            </label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="recibirNotificacionesCorreo"
+                                   name="recibirNotificacionesCorreo" value="true"
+                                   th:checked="${usuario.recibirNotificacionesCorreo}"/>
+                            <label class="form-check-label" for="recibirNotificacionesCorreo">
+                                Recibir notificaciones por correo electrónico
+                            </label>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-outline-primary">Guardar preferencias</button>
+                        </div>
+                    </form>
                 </div>
 
             </div>

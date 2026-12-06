@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{general/fragmentos :: head}"><title>Gestión de categorías</title></head>
+<body>
+<div class="admin-layout">
+    <th:block sec:authorize="hasAuthority('ROLE_SUPERADMINISTRADOR')">
+        <aside th:replace="~{superadmin/fragmentos :: sidebar}"></aside>
+    </th:block>
+    <th:block sec:authorize="hasAuthority('ROLE_ADMINISTRADOR')">
+        <aside th:replace="~{admin/fragmentos :: sidebar}"></aside>
+    </th:block>
+    <main class="admin-content">
+        <h1>Gestión de categorías</h1>
+        <div th:if="${todoOk}" class="alert alert-success" th:text="${todoOk}"></div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+        <div class="card shadow-sm mb-4 p-3">
+            <h4>Registrar categoría</h4>
+            <form th:action="@{/categoria/guardar}" th:object="${categoria}" method="post" class="row g-3">
+                <input type="hidden" th:field="*{idCategoria}">
+                <div class="col-md-5">
+                    <label class="form-label">Nombre</label>
+                    <input class="form-control" type="text" th:field="*{nombre}" required maxlength="100">
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Descripción</label>
+                    <input class="form-control" type="text" th:field="*{descripcion}" maxlength="250">
+                </div>
+                <div class="col-md-2" th:if="${empresas != null}">
+                    <label class="form-label">Empresa</label>
+                    <select class="form-select" name="idEmpresa" required>
+                        <option value="">Seleccione</option>
+                        <option th:each="empresa : ${empresas}" th:value="${empresa.idEmpresa}" th:text="${empresa.nombre}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2" th:if="${empresaAsignada != null}">
+                    <label class="form-label">Empresa</label>
+                    <input class="form-control" th:value="${empresaAsignada.nombre}" disabled>
+                </div>
+                <div class="col-12"><button class="btn btn-success" type="submit">Guardar categoría</button></div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="orders-table">
+                <thead><tr><th>ID</th><th>Nombre</th><th>Descripción</th><th>Empresa</th><th>Acciones</th></tr></thead>
+                <tbody>
+                    <tr th:each="categoria : ${categorias}">
+                        <td th:text="${categoria.idCategoria}">1</td>
+                        <td th:text="${categoria.nombre}">Categoría</td>
+                        <td th:text="${categoria.descripcion}">Descripción</td>
+                        <td th:text="${categoria.empresa.nombre}">Empresa</td>
+                        <td><form th:action="@{/categoria/eliminar}" method="post" onsubmit="return confirm('¿Eliminar esta categoría?');">
+                            <input type="hidden" name="idCategoria" th:value="${categoria.idCategoria}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+                        </form></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(categorias)}"><td colspan="5">No hay categorías registradas.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>
