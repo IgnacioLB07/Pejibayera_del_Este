@@ -2,6 +2,8 @@ package com.pejibayeraEste;
 
 import com.pejibayeraEste.service.CustomUserDetailsService;
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Locale;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
@@ -12,7 +14,10 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
@@ -88,6 +93,26 @@ public class ProjectConfig implements WebMvcConfigurer {
     }
 
     @Bean
+    public AuthenticationSuccessHandler rolSuccessHandler() {
+        return (HttpServletRequest request, HttpServletResponse response, Authentication authentication) -> {
+            String destino = "/";
+
+            for (GrantedAuthority authority : authentication.getAuthorities()) {
+                String rol = authority.getAuthority();
+                if ("ROLE_SUPERADMINISTRADOR".equals(rol) || "ROLE_ADMINISTRADOR".equals(rol)) {
+                    destino = "/admin/dashboard";
+                    break;
+                }
+                if ("ROLE_CLIENTE".equals(rol)) {
+                    destino = "/";
+                }
+            }
+
+            response.sendRedirect(request.getContextPath() + destino);
+        };
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
             AuthenticationProvider authenticationProvider) throws Exception {
         http.authenticationProvider(authenticationProvider)
@@ -102,15 +127,19 @@ public class ProjectConfig implements WebMvcConfigurer {
                 // El controlador aplica además el aislamiento por empresa.
                 .requestMatchers("/facturas/admin/**")
                 .hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERADMINISTRADOR")
-                .requestMatchers("/admin/**", "/empresa/**").hasAuthority("ROLE_SUPERADMINISTRADOR")
+                .requestMatchers("/admin/**", "/empresa/**").hasAnyAuthority("ROLE_SUPERADMINISTRADOR", "ROLE_ADMINISTRADOR")
                 .requestMatchers("/categoria/**", "/producto/**", "/pedido/gestion/**")
                 .hasAnyAuthority("ROLE_SUPERADMINISTRADOR", "ROLE_ADMINISTRADOR")
                 .requestMatchers("/carrito/**").hasAuthority("ROLE_CLIENTE")
                 .requestMatchers("/perfil/**", "/pedido/**", "/notificaciones/**").authenticated()
                 .anyRequest().authenticated())
-                .formLogin(form -> form.loginPage("/login")
+                
+                .formLogin(form -> form
+                .loginPage("/login")
                 .usernameParameter("username").passwordParameter("password")
-                .defaultSuccessUrl("/", true).permitAll())
+                .successHandler(rolSuccessHandler())
+                .permitAll())
+                
                 .logout(logout -> logout.logoutUrl("/logout")
                 .logoutSuccessUrl("/")
                 .invalidateHttpSession(true)
