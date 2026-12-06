@@ -112,7 +112,7 @@ public class ProjectConfig implements WebMvcConfigurer {
                 .usernameParameter("username").passwordParameter("password")
                 .defaultSuccessUrl("/", true).permitAll())
                 .logout(logout -> logout.logoutUrl("/logout")
-                .logoutSuccessUrl("/login?logout").permitAll());
+                .logoutSuccessUrl("/").permitAll());
         return http.build();
     }
 }
