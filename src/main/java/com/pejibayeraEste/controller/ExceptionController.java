@@ -1,4 +1,4 @@
-package com.pejibayeraEste.exception;
+package com.pejibayeraEste.controller;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
