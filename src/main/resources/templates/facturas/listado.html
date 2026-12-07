@@ -59,8 +59,13 @@
                         <td>
                             <a th:href="@{/facturas/pedido/{id}(
                                 id=${factura.pedido.idPedido})}"
-                               class="btn btn-primary btn-sm">
+                               class="btn btn-primary btn-sm me-1">
                                 Ver factura
+                            </a>
+                            <a th:href="@{/facturas/pedido/{id}/pdf(
+                                id=${factura.pedido.idPedido})}"
+                               class="btn btn-danger btn-sm">
+                                Descargar PDF
                             </a>
                         </td>
 

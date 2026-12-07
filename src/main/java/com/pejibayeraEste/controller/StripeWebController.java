@@ -1,7 +1,8 @@
 
 package com.pejibayeraEste.controller;
 
-
+import com.pejibayeraEste.domain.EstadoPago;
+import com.pejibayeraEste.domain.Pago;
 import com.pejibayeraEste.service.PagoService;
 import com.pejibayeraEste.service.FacturaService;
 import com.pejibayeraEste.service.ComprobanteService;
@@ -12,6 +13,8 @@ import com.stripe.model.StripeObject;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +23,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/webhook/stripe")
 public class StripeWebController {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(StripeWebController.class);
 
     private final PagoService pagoService;
     private final FacturaService facturaService;
@@ -41,11 +47,20 @@ public class StripeWebController {
     @PostMapping
     public ResponseEntity<String> recibirEvento(
             @RequestBody String payload,
-            @RequestHeader("Stripe-Signature") String signature) {
+            @RequestHeader(
+                    value = "Stripe-Signature",
+                    required = false
+            ) String signature) {
+
+        // Verificar que se recibió la firma.
+        if (signature == null || signature.isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("No se recibió la firma de Stripe.");
+        }
 
         Event evento;
 
-        // Verificar que el evento realmente provenga de Stripe
+        // Validar que el evento provenga realmente de Stripe.
         try {
             evento = Webhook.constructEvent(
                     payload,
@@ -54,16 +69,23 @@ public class StripeWebController {
             );
 
         } catch (SignatureVerificationException ex) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            logger.warn("Firma de webhook de Stripe no válida.");
+            return ResponseEntity.badRequest()
                     .body("Firma de Stripe no válida.");
         }
 
-        // Obtener la sesión de Checkout
+        // Obtener el objeto de la sesión.
         StripeObject objeto = evento.getDataObjectDeserializer()
                 .getObject()
                 .orElse(null);
 
         if (!(objeto instanceof Session)) {
+            logger.info(
+                    "Evento de Stripe recibido sin objeto Session: {}",
+                    evento.getType()
+            );
+
+            // Se ignora para evitar reintentos innecesarios.
             return ResponseEntity.ok("Evento recibido.");
         }
 
@@ -75,32 +97,18 @@ public class StripeWebController {
 
                 case "checkout.session.completed":
 
+                    // Confirmar únicamente si Stripe indica que fue pagado.
                     if ("paid".equals(sesion.getPaymentStatus())) {
-
-                        Integer idPedido =
-                                pagoService.procesarPagoAprobado(
-                                        sesion.getId()
-                                );
-
-                        facturaService.generarFactura(idPedido);
-
-                        comprobanteService.enviarComprobante(idPedido);
+                        confirmarPago(sesion);
                     }
 
                     break;
 
                 case "checkout.session.async_payment_succeeded":
 
-                    Integer idPedidoAprobado =
-                            pagoService.procesarPagoAprobado(
-                                    sesion.getId()
-                            );
-
-                    facturaService.generarFactura(idPedidoAprobado);
-
-                    comprobanteService.enviarComprobante(
-                            idPedidoAprobado
-                    );
+                    if ("paid".equals(sesion.getPaymentStatus())) {
+                        confirmarPago(sesion);
+                    }
 
                     break;
 
@@ -114,7 +122,12 @@ public class StripeWebController {
                     break;
 
                 default:
-                    // Ignorar eventos que no necesitamos procesar
+
+                    logger.info(
+                            "Evento de Stripe ignorado: {}",
+                            evento.getType()
+                    );
+
                     break;
             }
 
@@ -123,8 +136,33 @@ public class StripeWebController {
         } catch (Exception ex) {
 
             // Stripe puede volver a enviar el evento si recibe un error.
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("No fue posible procesar el evento.");
+            logger.error(
+                    "Error procesando el evento de Stripe: {}",
+                    evento.getType(),
+                    ex
+            );
+
+            return ResponseEntity.status(
+                    HttpStatus.INTERNAL_SERVER_ERROR
+            ).body("No fue posible procesar el evento.");
         }
+    }
+
+    private void confirmarPago(Session sesion) {
+
+        pagoService.buscarPagoPorReferencia(sesion.getId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No se encontró el pago asociado a Stripe."
+                ));
+
+        Integer idPedido = pagoService.procesarPagoAprobado(sesion.getId());
+
+        // Generar factura. El servicio debe conservar su validación
+        // para no crear facturas duplicadas.
+        facturaService.generarFactura(idPedido);
+
+        // El servicio comprueba si el comprobante ya se envió. Si el primer
+        // envío falló, Stripe puede reintentar el webhook y volver a intentarlo.
+        comprobanteService.enviarComprobante(idPedido);
     }
 }

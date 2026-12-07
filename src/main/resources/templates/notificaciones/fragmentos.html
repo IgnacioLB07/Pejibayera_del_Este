@@ -1,0 +1,46 @@
+<section th:fragment="mensajes" class="container py-5">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-bell me-2"></i>[[#{plantilla.notificaciones}]]</h2>
+            <p class="text-muted mb-0" th:text="${#messages.msg('notificacion.sinLeer', noLeidas)}">Sin leer</p>
+        </div>
+        <a th:href="@{/perfil/listado}" class="btn btn-outline-secondary">[[#{notificacion.preferencia.titulo}]]</a>
+    </div>
+    
+    <div th:if="${todoOk}" class="alert alert-success" th:text="${todoOk}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div th:if="${notificaciones != null and !notificaciones.empty}" class="list-group shadow-sm">
+        <article th:each="notificacion : ${notificaciones}" class="list-group-item p-4"
+                 th:classappend="${notificacion.leida} ? ' bg-light' : ''">
+            
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div class="flex-grow-1">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge" th:classappend="${notificacion.leida} ? ' text-bg-secondary' : ' text-bg-primary'"
+                              th:text="${notificacion.leida} ? 'Leída' : 'Nueva'">[[#{notificacion.estadoNueva}]]</span>
+                        <small class="text-muted" th:text="${notificacion.tipo}">[[#{notificacion.pedidoEstado}]]</small>
+                    </div>
+                    <h5 class="fw-bold mb-1" th:text="${notificacion.titulo}">Título</h5>
+                    <p class="mb-1" th:text="${notificacion.mensaje}">Mensaje</p>
+                    <small class="text-muted" th:text="${#temporals.format(notificacion.fechaCreacion, 'dd/MM/yyyy HH:mm')}">Fecha</small>
+                    <div th:if="${notificacion.pedido != null}" class="mt-2">
+                        <a th:href="@{/pedido/detalle(idPedido=${notificacion.pedido.idPedido})}">[[#{pedido.verPedido}]]</a>
+                    </div>
+                </div>
+                <form th:action="@{/notificaciones/{idNotificacion}/lectura(idNotificacion=${notificacion.idNotificacion})}" method="post">
+                    <input type="hidden" name="leida" th:value="${!notificacion.leida}"/>
+                    <button type="submit" class="btn btn-sm btn-outline-primary"
+                            th:text="${notificacion.leida} ? 'Marcar como no leída' : 'Marcar como leída'">Marcar</button>
+                </form>
+            </div>
+        </article>
+    </div>
+    
+    <div th:if="${notificaciones == null or notificaciones.empty}" class="text-center py-5 card shadow-sm">
+        <i class="fas fa-bell-slash fa-3x text-secondary mb-3"></i>
+        <h4>[[#{notificacion.sinNotificaciones}]]</h4>
+        <p class="text-muted mb-0">[[#{notificacion.aviso}]]</p>
+    </div>
+</section>

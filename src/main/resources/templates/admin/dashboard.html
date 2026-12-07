@@ -1,0 +1,99 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{general/fragmentos :: head}">
+    <title>Dashboard de Superadministración</title>
+</head>
+
+<body>
+
+<div class="admin-layout">
+
+    <!-- Menú lateral del Superadministrador -->
+    <aside th:replace="~{superadmin/fragmentos :: sidebar}"></aside>
+
+    <!-- Contenido principal -->
+    <main class="admin-content">
+
+        <h1>Dashboard de Superadministración</h1>
+
+        <p class="welcome">
+            Resumen general de Pejibayera del Este
+        </p>
+
+        <!-- Indicadores generales -->
+        <div class="row g-3 mb-4">
+
+            <!-- Clientes -->
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3 h-100">
+                    <small class="text-muted">
+                        Clientes registrados
+                    </small>
+
+                    <h2 th:text="${totalClientes}">0</h2>
+                </div>
+            </div>
+
+            <!-- Pedidos -->
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3 h-100">
+                    <small class="text-muted">
+                        Total de pedidos
+                    </small>
+
+                    <h2 th:text="${totalOrdenes}">0</h2>
+                </div>
+            </div>
+
+            <!-- Ventas -->
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3 h-100">
+                    <small class="text-muted">
+                        Ventas realizadas
+                    </small>
+
+                    <h2 th:text="|₡${#numbers.formatDecimal(totalVentas, 1, 'COMMA', 2, 'POINT')}|">
+                        ₡0.00
+                    </h2>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Accesos administrativos -->
+        <h3 class="mt-4 mb-3">
+            Administración del sistema
+        </h3>
+
+        <div class="d-flex flex-wrap gap-2 mt-3">
+
+            <a class="btn btn-primary"
+               th:href="@{/admin/usuarios}">
+                Gestionar usuarios
+            </a>
+
+            <a class="btn btn-primary"
+               th:href="@{/admin/pedidos/clientes}">
+                Consultar pedidos
+            </a>
+
+            <a class="btn btn-outline-primary"
+               th:href="@{/admin/auditoria}">
+                Consultar bitácora
+            </a>
+
+            <a class="btn btn-outline-primary"
+               th:href="@{/facturas/admin/listado}">
+                Consultar facturas
+            </a>
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>

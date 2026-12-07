@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" sizes="16x16" th:href="@{/fav/favicon-16x16.png}">
     <link rel="icon" type="image/png" sizes="32x32" th:href="@{/fav/favicon-32x32.png}">
     <link rel="icon" type="image/png" sizes="192x192" th:href="@{/fav/android-chrome-192x192.png}">
-    <link rel="icon" type="image/png" sizes="512x512" h:href="@{/fav/android-chrome-512x512.png}">
+    <link rel="icon" type="image/png" sizes="512x512" th:href="@{/fav/android-chrome-512x512.png}">
 
     <link th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" rel="stylesheet"/>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
@@ -28,7 +28,7 @@
                 [[#{aplicacion.titulo}]]
             </a>
 
-            <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarCollapse">
+            <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarContent">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
@@ -41,6 +41,13 @@
                     </li>
                     <li class="nav-item px-2">
                         <a class="nav-link text-dark fw-semibold fs-5 custom-nav-link" th:href="@{/catalogo/listado}">[[#{plantilla.catalogo}]]</a>
+                    </li>
+
+                    <!-- Mostrar Iniciar sesión -->
+                    <li class="nav-item px-2" sec:authorize="!isAuthenticated()">
+                        <a class="nav-link text-dark fw-semibold fs-5 custom-nav-link" th:href="@{/login}">
+                            [[#{login.titulo}]]
+                        </a>
                     </li>
 
                     <!-- Validación si el usuario está autenticado para Carrito -->
@@ -65,9 +72,7 @@
 
                             <i class="fas fa-shopping-cart me-2"></i>
                             [[#{plantilla.carrito}]]
-
                         </a>
-
                     </li>
 
                     <!-- Validación si el usuario está autenticado para Perfil -->
@@ -76,10 +81,28 @@
                             [[#{plantilla.perfil}]]
                         </a>
                     </li>
+
+                    <!-- Validación si el usuario está autenticado para Notificaciones -->
+                    <li class="nav-item px-2" sec:authorize="isAuthenticated()">
+                        <a class="nav-link text-dark fw-semibold fs-5 custom-nav-link" th:href="@{/notificaciones}">
+                            <i class="fas fa-bell me-1"></i> [[#{plantilla.notificaciones}]]
+                        </a>
+                    </li>
                 </ul>
 
-                <!-- Subtítulo de Idioma a la derecha (Dropdown) -->
+                <!-- Lista a la derecha --> 
                 <ul class="navbar-nav align-items-center">
+                    <!-- Mostrar Cerrar sesión -->
+                    <li class="nav-item px-2" sec:authorize="isAuthenticated()">
+                        <form th:action="@{/logout}" method="post" class="d-inline">
+                            <button type="submit"
+                                    class="nav-link btn btn-link text-dark fw-semibold fs-5 custom-nav-link p-0 align-baseline border-0">
+                                [[#{login.logout}]]
+                            </button>
+                        </form>
+                    </li>
+                    
+                    <!-- Subtítulo de Idioma (Dropdown) -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle text-dark fw-semibold fs-5 custom-nav-link" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">
                             [[#{plantilla.idioma}]]

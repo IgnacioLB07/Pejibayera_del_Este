@@ -5,7 +5,7 @@
 </head>
 <body>
     <div class="admin-layout">
-        <aside th:replace="~{admin/fragmentos :: sidebar}"></aside>
+        <aside th:replace="~{superadmin/fragmentos :: sidebar}"></aside>
 
         <main class="admin-content">
             <h1>Pedidos Clientes</h1>
@@ -17,7 +17,7 @@
                         <th>Articulos</th>
                         <th>Cliente</th>
                         <th>Precio</th>
-                        <th>Acciones</th>
+                        <th>Estado</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -26,10 +26,7 @@
                         <td th:text="${fila.articulos}">1 x Producto</td>
                         <td th:text="${fila.nombre}">Cliente</td>
                         <td th:text="${#numbers.formatDecimal(fila.total, 1, 0)} + '₡'">0₡</td>
-                        <td>
-                            <a th:href="@{/pedido/detalle(id=${fila.idPedido})}" class="btn-detalle">Detalles</a>
-                            <button class="btn-cancelar">Cancelar</button>
-                        </td>
+                        <td th:text="${fila.estado}">Pendiente</td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(filas)}">
                         <td colspan="5" class="text-center">No hay pedidos de clientes.</td>

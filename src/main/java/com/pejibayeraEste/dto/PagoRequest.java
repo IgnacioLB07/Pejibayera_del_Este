@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.pejibayeraEste.dto;
 
 import jakarta.validation.constraints.NotBlank;
@@ -19,4 +15,13 @@ public class PagoRequest {
 
     // Identificador de la sesión de pago de la pasarela.
     private String referenciaTransaccion;
+
+    public Integer getIdPedido() {
+        return this.idPedido;
+    }
+
+    public String getMetodoPago() {
+        return this.metodoPago;
+    }
+
 }

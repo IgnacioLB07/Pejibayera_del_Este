@@ -14,7 +14,7 @@ public class StripeConfig {
 
     @Bean
     public StripeClient stripeClient(
-            @Value("${stripe.secret-key}") String secretKey) {
+            @Value("${stripe.secret-key:sk_test_REEMPLAZAR_EN_APPLICATION_LOCAL}") String secretKey) {
 
         return new StripeClient(secretKey);
     }

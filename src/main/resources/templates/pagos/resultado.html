@@ -12,34 +12,138 @@
     <main class="container py-5">
 
         <div class="card shadow-sm mx-auto text-center"
-             style="max-width: 650px;">
+             style="max-width: 700px;">
 
             <div class="card-body p-5">
 
-                <i class="fas fa-clock fa-4x text-warning mb-4"></i>
+                <!-- Pago aprobado -->
+                <div th:if="${estadoPago == 'APROBADO'}">
 
-                <h2 class="mb-3">
-                    Estamos verificando tu pago
-                </h2>
+                    <i class="fas fa-check-circle fa-4x text-success mb-4"></i>
 
-                <p class="text-muted">
-                    Recibimos tu solicitud de pago. Estamos esperando
-                    la confirmación segura de la pasarela de pago.
-                </p>
+                    <h2 class="mb-3 text-success">
+                        ¡Pago aprobado!
+                    </h2>
 
-                <p th:if="${idPedido != null}">
-                    Número de pedido:
-                    <strong th:text="${idPedido}"></strong>
-                </p>
+                    <p class="text-muted">
+                        Tu pago fue procesado correctamente y tu pedido
+                        ha sido confirmado.
+                    </p>
 
-                <div class="alert alert-info mt-4">
-                    Cuando el pago sea confirmado, podrás consultar
-                    tu factura y recibir el comprobante por correo.
                 </div>
 
-                <a th:href="@{/}" class="btn btn-primary mt-2">
-                    Volver al inicio
-                </a>
+                <!-- Pago rechazado -->
+                <div th:if="${estadoPago == 'RECHAZADO'}">
+
+                    <i class="fas fa-times-circle fa-4x text-danger mb-4"></i>
+
+                    <h2 class="mb-3 text-danger">
+                        Pago rechazado
+                    </h2>
+
+                    <p class="text-muted">
+                        No fue posible completar el pago.
+                        El pedido ha sido cancelado.
+                    </p>
+
+                </div>
+
+                <!-- Pago pendiente o todavía sin confirmar -->
+                <div th:if="${estadoPago == null or estadoPago == 'PENDIENTE'}">
+
+                    <i class="fas fa-clock fa-4x text-warning mb-4"></i>
+
+                    <h2 class="mb-3">
+                        Estamos verificando tu pago
+                    </h2>
+
+                    <p class="text-muted">
+                        Recibimos tu solicitud de pago. Estamos esperando
+                        la confirmación segura de la pasarela de pago.
+                    </p>
+
+                </div>
+
+                <!-- Mensaje enviado por el controlador -->
+                <div th:if="${mensaje != null}"
+                     class="alert alert-info mt-4"
+                     th:text="${mensaje}">
+                </div>
+
+                <!-- Información del pedido -->
+                <div th:if="${idPedido != null}"
+                     class="border rounded p-3 mt-4 text-start">
+
+                    <h5 class="mb-3">
+                        Información del pedido
+                    </h5>
+
+                    <p>
+                        Número de pedido:
+                        <strong th:text="${idPedido}"></strong>
+                    </p>
+
+                    <p th:if="${monto != null}">
+                        Monto:
+                        <strong th:text="${'₡' + #numbers.formatDecimal(monto, 1, 'COMMA', 2, 'POINT')}"></strong>
+                    </p>
+
+                    <p th:if="${correoComprobante != null}">
+                        Correo del comprobante:
+                        <strong th:text="${correoComprobante}"></strong>
+                    </p>
+
+                    <p th:if="${estadoPago != null}">
+                        Estado del pago:
+
+                        <span th:if="${estadoPago == 'APROBADO'}"
+                              class="badge bg-success">
+                            Aprobado
+                        </span>
+
+                        <span th:if="${estadoPago == 'RECHAZADO'}"
+                              class="badge bg-danger">
+                            Rechazado
+                        </span>
+
+                        <span th:if="${estadoPago == 'PENDIENTE'}"
+                              class="badge bg-warning text-dark">
+                            Pendiente
+                        </span>
+                    </p>
+
+                </div>
+
+                <!-- Acciones según el estado -->
+                <div class="mt-4">
+
+                    <a th:if="${estadoPago == 'APROBADO' and idPedido != null}"
+                       th:href="@{/facturas/pedido/{idPedido}(idPedido=${idPedido})}"
+                       class="btn btn-success me-2">
+
+                        <i class="fas fa-file-invoice me-2"></i>
+                        Consultar factura
+
+                    </a>
+
+                    <a th:if="${estadoPago == 'RECHAZADO'}"
+                       th:href="@{/carrito/listado}"
+                       class="btn btn-warning me-2">
+
+                        <i class="fas fa-shopping-cart me-2"></i>
+                        Volver al carrito
+
+                    </a>
+
+                    <a th:href="@{/}"
+                       class="btn btn-primary">
+
+                        <i class="fas fa-home me-2"></i>
+                        Volver al inicio
+
+                    </a>
+
+                </div>
 
             </div>
         </div>

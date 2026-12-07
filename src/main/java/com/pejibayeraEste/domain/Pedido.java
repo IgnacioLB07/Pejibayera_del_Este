@@ -75,6 +75,10 @@ public class Pedido {
         this.total = total;
 
     }
+    
+    public void setIdPedido(Integer idPedido) {
+    this.idPedido = idPedido;
+}
 
     public Integer getIdPedido() {
         return this.idPedido;
@@ -95,6 +99,9 @@ public class Pedido {
     public Usuario getUsuario() {
         return usuario;
     }
-    
+
+    public Empresa getEmpresa() {
+        return this.empresa;
+    }
 
 }

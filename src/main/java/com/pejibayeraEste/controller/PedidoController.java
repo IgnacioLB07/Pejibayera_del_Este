@@ -1,9 +1,13 @@
 package com.pejibayeraEste.controller;
 
+import com.pejibayeraEste.domain.Empresa;
 import com.pejibayeraEste.domain.Pedido;
 import com.pejibayeraEste.domain.Usuario;
+import com.pejibayeraEste.service.AuditoriaService;
 import com.pejibayeraEste.service.CompraService;
+import com.pejibayeraEste.service.PagoService;
 import com.pejibayeraEste.service.UsuarioService;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -21,10 +25,15 @@ public class PedidoController {
 
     private final CompraService compraService;
     private final UsuarioService usuarioService;
+    private final PagoService pagoService;
+    private final AuditoriaService auditoriaService;
 
-    public PedidoController(CompraService compraService, UsuarioService usuarioService) {
+    public PedidoController(CompraService compraService, UsuarioService usuarioService,
+            PagoService pagoService, AuditoriaService auditoriaService) {
         this.compraService = compraService;
         this.usuarioService = usuarioService;
+        this.pagoService = pagoService;
+        this.auditoriaService = auditoriaService;
     }
 
     @PostMapping("/confirmar")
@@ -34,9 +43,8 @@ public class PedidoController {
             exigirCliente(usuario);
             List<Pedido> pedidos = compraService.confirmarCompra(usuario.getIdUsuario());
             redirectAttributes.addFlashAttribute("todoOk",
-                    pedidos.size() == 1
-                    ? "El pedido se registró correctamente."
-                    : "Se registraron " + pedidos.size() + " pedidos, uno por cada empresa.");
+                    pedidos.size() == 1 ? "El pedido se registró correctamente."
+                            : "Se registraron " + pedidos.size() + " pedidos, uno por cada empresa.");
             return "redirect:/pedido/historial";
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
@@ -49,66 +57,54 @@ public class PedidoController {
     public String historial(Authentication authentication, Model model) {
         Usuario usuario = obtenerUsuarioActual(authentication);
         exigirCliente(usuario);
-        model.addAttribute("pedidos",
-                compraService.listarPedidosPorUsuario(usuario.getIdUsuario()));
+        model.addAttribute("pedidos", compraService.listarPedidosPorUsuario(usuario.getIdUsuario()));
         return "pedido/historial";
     }
 
     @GetMapping("/detalle")
-    public String detalle(
-            @RequestParam Integer idPedido,
-            Authentication authentication,
-            Model model) {
+    public String detalle(@RequestParam Integer idPedido,
+            Authentication authentication, Model model) {
         Usuario usuario = obtenerUsuarioActual(authentication);
         exigirCliente(usuario);
-        Pedido pedido = compraService.buscarPedidoDeUsuario(
-                idPedido, usuario.getIdUsuario())
+        Pedido pedido = compraService.buscarPedidoDeUsuario(idPedido, usuario.getIdUsuario())
                 .orElseThrow(() -> new IllegalArgumentException(
                         "El pedido no existe o no pertenece a su cuenta."));
         model.addAttribute("pedido", pedido);
         model.addAttribute("detalles", compraService.listarDetallesPedido(idPedido));
+        model.addAttribute("historialEstados", compraService.listarHistorialEstados(idPedido));
         return "pedido/detalle";
     }
 
     @GetMapping("/gestion/listado")
     public String gestion(Authentication authentication, Model model) {
         Usuario usuario = obtenerUsuarioActual(authentication);
-        String nombreRol = usuario.getRol() == null ? "" : usuario.getRol().getNombre();
+        String nombreRol = nombreRol(usuario);
         List<Pedido> pedidos;
-
         if ("Superadministrador".equalsIgnoreCase(nombreRol)) {
             pedidos = compraService.listarPedidos();
         } else if ("Administrador".equalsIgnoreCase(nombreRol)) {
-            if (usuario.getEmpresa() == null) {
-                throw new AccessDeniedException(
-                        "El administrador no tiene una empresa asignada.");
-            }
-            pedidos = compraService.listarPedidosPorEmpresa(
-                    usuario.getEmpresa().getIdEmpresa());
+            Empresa empresa = obtenerEmpresaActiva(usuario);
+            pedidos = compraService.listarPedidosPorEmpresa(empresa.getIdEmpresa());
         } else {
             throw new AccessDeniedException("No tiene permisos para gestionar pedidos.");
         }
-
         model.addAttribute("pedidos", pedidos);
         return "pedido/gestion/listado";
     }
 
     @PostMapping("/gestion/estado")
-    public String actualizarEstado(
-            @RequestParam Integer idPedido,
-            @RequestParam String nuevoEstado,
-            Authentication authentication,
-            RedirectAttributes redirectAttributes) {
+    public String actualizarEstado(@RequestParam Integer idPedido,
+            @RequestParam String nuevoEstado, Authentication authentication,
+            HttpServletRequest request, RedirectAttributes redirectAttributes) {
         try {
             Usuario usuario = obtenerUsuarioActual(authentication);
-
-            // Validación de pertenencia a la empresa
-            comprobarPropiedadPedido(usuario, idPedido);
-
+            Pedido pedido = comprobarPropiedadPedido(usuario, idPedido);
+            String estadoAnterior = pedido.getEstado();
             compraService.actualizarEstadoPedido(idPedido, nuevoEstado);
-
-            redirectAttributes.addFlashAttribute("todoOk",
-                    "El estado del pedido se actualizó correctamente.");
+            auditoriaService.registrar(authentication.getName(), "Cambiar estado de pedido",
+                    "Pedido #" + idPedido + ": " + estadoAnterior + " -> " + nuevoEstado,
+                    request.getRemoteAddr(), pedido.getEmpresa().getIdEmpresa());
+            redirectAttributes.addFlashAttribute("todoOk", "El estado del pedido se actualizó correctamente.");
         } catch (IllegalArgumentException | IllegalStateException | AccessDeniedException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
@@ -116,30 +112,35 @@ public class PedidoController {
     }
 
     @PostMapping("/cancelar")
-    public String cancelar(
-            @RequestParam Integer idPedido,
+    public String cancelar(@RequestParam Integer idPedido,
+            @RequestParam String motivo,
             Authentication authentication,
+            HttpServletRequest request,
             RedirectAttributes redirectAttributes) {
-
         try {
             Usuario usuario = obtenerUsuarioActual(authentication);
             exigirCliente(usuario);
-
-            compraService.cancelarPedidoDeUsuario(
-                    idPedido, usuario.getIdUsuario());
-
-            redirectAttributes.addFlashAttribute(
-                    "todoOk", "El pedido fue cancelado correctamente.");
-
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            var estado = pagoService.cancelarPedidoPorUsuario(
+                    idPedido, usuario.getIdUsuario(), motivo, request.getRemoteAddr());
+            if (estado != null && estado.name().equals("APROBADO")) {
+                redirectAttributes.addFlashAttribute("error",
+                        "El pago ya fue aprobado; el pedido no puede cancelarse desde esta opción.");
+            } else if (estado != null && estado.name().equals("PENDIENTE")) {
+                redirectAttributes.addFlashAttribute("error",
+                        "Stripe ya procesó el pago. El pedido sigue pendiente de confirmación.");
+            } else {
+                redirectAttributes.addFlashAttribute("todoOk",
+                        "El pedido fue cancelado y las existencias fueron devueltas al inventario.");
+            }
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
-
         return "redirect:/pedido/historial";
     }
 
     private Usuario obtenerUsuarioActual(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getName())) {
             throw new AccessDeniedException("Debe iniciar sesión.");
         }
         return usuarioService.buscarPorCorreo(authentication.getName())
@@ -148,28 +149,35 @@ public class PedidoController {
     }
 
     private void exigirCliente(Usuario usuario) {
-        if (usuario.getRol() == null
-                || !"Cliente".equalsIgnoreCase(usuario.getRol().getNombre())) {
+        if (usuario.getRol() == null || !"Cliente".equalsIgnoreCase(usuario.getRol().getNombre())) {
             throw new AccessDeniedException("Esta operación está disponible para clientes.");
         }
     }
 
-    private void comprobarPropiedadPedido(Usuario usuario, Integer idPedido) {
-        String nombreRol = usuario.getRol() == null ? "" : usuario.getRol().getNombre();
+    private String nombreRol(Usuario usuario) {
+        return usuario.getRol() == null ? "" : usuario.getRol().getNombre();
+    }
 
+    private Empresa obtenerEmpresaActiva(Usuario usuario) {
+        Empresa empresa = usuario.getEmpresa();
+        if (empresa == null || !Boolean.TRUE.equals(empresa.getActivo())) {
+            throw new AccessDeniedException("La empresa asignada al administrador está inactiva o no existe.");
+        }
+        return empresa;
+    }
+
+    private Pedido comprobarPropiedadPedido(Usuario usuario, Integer idPedido) {
+        String nombreRol = nombreRol(usuario);
         if ("Superadministrador".equalsIgnoreCase(nombreRol)) {
-            return;
+            return compraService.buscarPedido(idPedido)
+                    .orElseThrow(() -> new IllegalArgumentException("El pedido no existe."));
         }
-
         if ("Administrador".equalsIgnoreCase(nombreRol)) {
-            if (usuario.getEmpresa() == null
-                    || compraService.buscarPedidoDeEmpresa(
-                            idPedido, usuario.getEmpresa().getIdEmpresa()).isEmpty()) {
-                throw new AccessDeniedException("No puede modificar pedidos de otra empresa.");
-            }
-            return;
+            Empresa empresa = obtenerEmpresaActiva(usuario);
+            return compraService.buscarPedidoDeEmpresa(idPedido, empresa.getIdEmpresa())
+                    .orElseThrow(() -> new AccessDeniedException(
+                            "No puede modificar pedidos de otra empresa."));
         }
-
         throw new AccessDeniedException("No tiene permisos para gestionar pedidos.");
     }
 }

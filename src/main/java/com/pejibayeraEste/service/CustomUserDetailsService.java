@@ -57,10 +57,15 @@ public class CustomUserDetailsService implements UserDetailsService {
             }
         }
 
+        boolean administradorDeEmpresa = "Administrador".equalsIgnoreCase(rol.getNombre());
+        boolean empresaSuspendida = administradorDeEmpresa
+                && (usuario.getEmpresa() == null
+                || !Boolean.TRUE.equals(usuario.getEmpresa().getActivo()));
+
         return User.withUsername(usuario.getCorreo())
                 .password(usuario.getPassword())
                 .authorities(authorities)
-                .disabled(!Boolean.TRUE.equals(usuario.getActivo()))
+                .disabled(!Boolean.TRUE.equals(usuario.getActivo()) || empresaSuspendida)
                 .build();
     }
 

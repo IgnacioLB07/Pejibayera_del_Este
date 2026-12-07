@@ -1,11 +1,20 @@
 <!DOCTYPE html>
-<html>
-    <head th:replace="~{general/fragmentos :: head}"/>
-    <body>
-        <header th:replace="~{general/fragmentos :: header}"/>
-        
-        
-        
-        <footer th:replace="~{general/fragmentos :: footer}"/>
-    </body>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}"><title>Administración</title></head>
+<body>
+<div class="admin-layout">
+    <aside th:replace="~{superadmin/fragmentos :: sidebar}"></aside>
+    <main class="admin-content">
+        <h1>Administración</h1>
+        <p class="welcome">Seleccione una sección para continuar.</p>
+        <div class="row g-3">
+            <div class="col-md-4"><a class="btn btn-outline-success w-100 p-4" th:href="@{/admin/dashboard}">Dashboard</a></div>
+            <div class="col-md-4"><a class="btn btn-outline-success w-100 p-4" th:href="@{/admin/usuarios}">Usuarios</a></div>
+            <div class="col-md-4"><a class="btn btn-outline-success w-100 p-4" th:href="@{/admin/pedidos/clientes}">Pedidos de clientes</a></div>
+            <div class="col-md-4"><a class="btn btn-outline-success w-100 p-4" th:href="@{/admin/auditoria}">Auditoría</a></div>
+            <div class="col-md-4"><a class="btn btn-outline-success w-100 p-4" th:href="@{/facturas/admin/listado}">Facturas</a></div>
+        </div>
+    </main>
+</div>
+</body>
 </html>

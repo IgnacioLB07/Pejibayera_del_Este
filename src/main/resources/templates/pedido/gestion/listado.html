@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{general/fragmentos :: head}"><title>Gestión de pedidos</title></head>
+<body>
+<div class="admin-layout">
+    <th:block sec:authorize="hasAuthority('ROLE_SUPERADMINISTRADOR')">
+        <aside th:replace="~{superadmin/fragmentos :: sidebar}"></aside>
+    </th:block>
+    <th:block sec:authorize="hasAuthority('ROLE_ADMINISTRADOR')">
+        <aside th:replace="~{admin/fragmentos :: sidebar}"></aside>
+    </th:block>
+    <main class="admin-content">
+        <h1>Gestión de pedidos</h1>
+        <div th:if="${todoOk}" class="alert alert-success" th:text="${todoOk}"></div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+        <div class="table-responsive">
+            <table class="orders-table">
+                <thead><tr><th>Pedido</th><th>Cliente</th><th>Empresa</th><th>Fecha</th><th>Total</th><th>Estado</th><th>Actualizar estado</th></tr></thead>
+                <tbody>
+                    <tr th:each="pedido : ${pedidos}">
+                        <td th:text="${pedido.idPedido}">1</td>
+                        <td th:text="${pedido.usuario.nombre + ' ' + pedido.usuario.apellido}">Cliente</td>
+                        <td th:text="${pedido.empresa.nombre}">Empresa</td>
+                        <td th:text="${#temporals.format(pedido.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</td>
+                        <td th:text="|₡${#numbers.formatDecimal(pedido.total, 1, 'COMMA', 2, 'POINT')}|">₡0</td>
+                        <td th:text="${pedido.estado}">Pendiente</td>
+                        <td>
+                            <form th:action="@{/pedido/gestion/estado}" method="post" class="d-flex gap-2">
+                                <input type="hidden" name="idPedido" th:value="${pedido.idPedido}">
+                                <select name="nuevoEstado" class="form-select form-select-sm" required>
+                                    <option value="En preparación">En preparación</option>
+                                    <option value="Enviado">Enviado</option>
+                                    <option value="Entregado">Entregado</option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-primary">Guardar</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(pedidos)}"><td colspan="7">No hay pedidos para mostrar.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>

@@ -4,12 +4,14 @@ import com.pejibayeraEste.domain.Carrito;
 import com.pejibayeraEste.domain.DetalleCarrito;
 import com.pejibayeraEste.domain.DetallePedido;
 import com.pejibayeraEste.domain.Empresa;
+import com.pejibayeraEste.domain.HistorialEstadoPedido;
 import com.pejibayeraEste.domain.Pedido;
 import com.pejibayeraEste.domain.Producto;
 import com.pejibayeraEste.domain.Usuario;
 import com.pejibayeraEste.repository.CarritoRepository;
 import com.pejibayeraEste.repository.DetalleCarritoRepository;
 import com.pejibayeraEste.repository.DetallePedidoRepository;
+import com.pejibayeraEste.repository.HistorialEstadoPedidoRepository;
 import com.pejibayeraEste.repository.PedidoRepository;
 import com.pejibayeraEste.repository.ProductoRepository;
 import com.pejibayeraEste.repository.UsuarioRepository;
@@ -32,6 +34,9 @@ public class CompraService {
     private final DetallePedidoRepository detallePedidoRepository;
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final HistorialEstadoPedidoRepository historialEstadoPedidoRepository;
+    private final NotificacionService notificacionService;
+    private final AuditoriaService auditoriaService;
 
     public CompraService(
             CarritoRepository carritoRepository,
@@ -39,13 +44,19 @@ public class CompraService {
             PedidoRepository pedidoRepository,
             DetallePedidoRepository detallePedidoRepository,
             ProductoRepository productoRepository,
-            UsuarioRepository usuarioRepository) {
+            UsuarioRepository usuarioRepository,
+            HistorialEstadoPedidoRepository historialEstadoPedidoRepository,
+            NotificacionService notificacionService,
+            AuditoriaService auditoriaService) {
         this.carritoRepository = carritoRepository;
         this.detalleCarritoRepository = detalleCarritoRepository;
         this.pedidoRepository = pedidoRepository;
         this.detallePedidoRepository = detallePedidoRepository;
         this.productoRepository = productoRepository;
         this.usuarioRepository = usuarioRepository;
+        this.historialEstadoPedidoRepository = historialEstadoPedidoRepository;
+        this.notificacionService = notificacionService;
+        this.auditoriaService = auditoriaService;
     }
 
     // -------------------- Carritos --------------------
@@ -253,6 +264,8 @@ public class CompraService {
             pedido.setTotal(total);
             pedido.setEstado("Pendiente");
             Pedido pedidoGuardado = pedidoRepository.save(pedido);
+            registrarHistorialEstado(pedidoGuardado, null, "Pendiente",
+                    "Pedido creado por el cliente.", usuario.getCorreo());
 
             for (DetalleCarrito detalle : detallesEmpresa) {
                 Producto producto = detalle.getProducto();
@@ -334,75 +347,145 @@ public class CompraService {
     }
 
     public Pedido actualizarEstadoPedido(Integer idPedido, String nuevoEstado) {
-        Pedido pedido = pedidoRepository.findById(idPedido)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "El pedido con ID " + idPedido + " no existe."));
+        return cambiarEstadoPedido(idPedido, nuevoEstado, false, null);
+    }
+
+    /** Confirma el pedido desde el flujo de pago aprobado por Stripe. */
+    public Pedido confirmarPedidoPorPago(Integer idPedido) {
+        return cambiarEstadoPedido(idPedido, "Confirmado", true, null);
+    }
+
+    private Pedido cambiarEstadoPedido(
+            Integer idPedido, String nuevoEstado, boolean pagoAprobado, String motivo) {
         if (nuevoEstado == null || nuevoEstado.isBlank()) {
             throw new IllegalArgumentException("El estado del pedido es obligatorio.");
         }
-        if (nuevoEstado.trim().length() > 30) {
+        String estadoNormalizado = nuevoEstado.trim();
+        if (estadoNormalizado.length() > 30) {
             throw new IllegalArgumentException("El estado no puede superar 30 caracteres.");
         }
-        pedido.setEstado(nuevoEstado.trim());
-        return pedidoRepository.save(pedido);
-    }
-
-    public void cancelarPedidoDeUsuario(Integer idPedido, Integer idUsuario) {
+        if (!pagoAprobado && "Cancelado".equalsIgnoreCase(estadoNormalizado)) {
+            throw new IllegalStateException(
+                    "Use el proceso de cancelación para registrar el motivo y devolver el inventario.");
+        }
 
         Pedido pedido = pedidoRepository.buscarPedidoParaActualizar(idPedido)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "El pedido no existe."));
-
-        // Verificar que el pedido pertenezca al cliente.
-        if (pedido.getUsuario() == null
-                || !idUsuario.equals(pedido.getUsuario().getIdUsuario())) {
-            throw new IllegalArgumentException(
-                    "Este pedido no pertenece a su cuenta.");
+                        "El pedido con ID " + idPedido + " no existe."));
+        String estadoAnterior = pedido.getEstado();
+        if (estadoAnterior != null && estadoAnterior.equalsIgnoreCase(estadoNormalizado)) {
+            return pedido;
         }
 
-        // Solo se pueden cancelar pedidos pendientes.
+        pedido.setEstado(estadoNormalizado);
+        Pedido pedidoGuardado = pedidoRepository.save(pedido);
+        String responsable = pagoAprobado ? "Stripe" : "Sistema de gestión";
+        registrarHistorialEstado(pedidoGuardado, estadoAnterior, estadoNormalizado,
+                motivo, responsable);
+
+        if (pagoAprobado) {
+            notificacionService.notificarPagoAprobado(pedidoGuardado);
+        } else {
+            notificacionService.notificarCambioEstado(
+                    pedidoGuardado, estadoAnterior, estadoNormalizado, motivo);
+        }
+        return pedidoGuardado;
+    }
+
+    public void cancelarPedidoDeUsuario(Integer idPedido, Integer idUsuario) {
+        cancelarPedidoDeUsuario(idPedido, idUsuario,
+                "Cancelación automática por rechazo o expiración del pago.", "Sistema");
+    }
+
+    public void cancelarPedidoDeUsuario(
+            Integer idPedido, Integer idUsuario, String motivo) {
+        cancelarPedidoDeUsuario(idPedido, idUsuario, motivo, "No disponible");
+    }
+
+    public void cancelarPedidoDeUsuario(
+            Integer idPedido, Integer idUsuario, String motivo, String ip) {
+
+        if (motivo == null || motivo.isBlank()) {
+            throw new IllegalArgumentException("El motivo de cancelación es obligatorio.");
+        }
+        String motivoNormalizado = motivo.trim();
+        if (motivoNormalizado.length() > 500) {
+            throw new IllegalArgumentException("El motivo no puede superar 500 caracteres.");
+        }
+
+        Pedido pedido = pedidoRepository.buscarPedidoParaActualizar(idPedido)
+                .orElseThrow(() -> new IllegalArgumentException("El pedido no existe."));
+
+        if (pedido.getUsuario() == null
+                || !idUsuario.equals(pedido.getUsuario().getIdUsuario())) {
+            throw new IllegalArgumentException("Este pedido no pertenece a su cuenta.");
+        }
+
+        // Idempotencia: si ya se canceló, no se devuelve inventario ni se audita otra vez.
+        if ("Cancelado".equalsIgnoreCase(pedido.getEstado())) {
+            return;
+        }
+
+        // Se conserva la regla actual del proyecto: el cliente solo cancela pedidos pendientes.
         if (!"Pendiente".equalsIgnoreCase(pedido.getEstado())) {
-            throw new IllegalStateException(
-                    "Solo se pueden cancelar pedidos pendientes.");
+            throw new IllegalStateException("Solo se pueden cancelar pedidos pendientes.");
         }
 
         List<DetallePedido> detalles = detallePedidoRepository
                 .findByPedido_IdPedido(idPedido);
-
         if (detalles.isEmpty()) {
-            throw new IllegalStateException(
-                    "El pedido no contiene productos para devolver.");
+            throw new IllegalStateException("El pedido no contiene productos para devolver.");
         }
 
-        // Devolver las cantidades al inventario.
+        // Bloquea y devuelve cada producto dentro de la misma transacción.
         for (DetallePedido detalle : detalles) {
-
             Producto producto = productoRepository.buscarParaActualizar(
                     detalle.getProducto().getIdProducto())
                     .orElseThrow(() -> new IllegalStateException(
                             "No se encontró uno de los productos del pedido."));
 
             Integer cantidad = detalle.getCantidad();
-
             if (cantidad == null || cantidad < 1) {
-                throw new IllegalStateException(
-                        "La cantidad de un producto no es válida.");
+                throw new IllegalStateException("La cantidad de un producto no es válida.");
             }
-
             Integer existenciasActuales = producto.getExistencias();
             if (existenciasActuales == null || existenciasActuales < 0) {
                 throw new IllegalStateException(
                         "Las existencias actuales del producto no son válidas.");
             }
-
             producto.setExistencias(existenciasActuales + cantidad);
-
             productoRepository.save(producto);
         }
 
-        // Conservar el pedido, pero cambiar su estado.
+        String estadoAnterior = pedido.getEstado();
         pedido.setEstado("Cancelado");
-        pedidoRepository.save(pedido);
+        Pedido pedidoGuardado = pedidoRepository.save(pedido);
+        String correoCliente = pedido.getUsuario().getCorreo();
+        registrarHistorialEstado(pedidoGuardado, estadoAnterior, "Cancelado",
+                motivoNormalizado, correoCliente);
+        notificacionService.notificarCambioEstado(
+                pedidoGuardado, estadoAnterior, "Cancelado", motivoNormalizado);
+        auditoriaService.registrar(correoCliente, "Cancelación de pedido",
+                "Pedido #" + idPedido + ". Motivo: " + motivoNormalizado,
+                ip == null || ip.isBlank() ? "No disponible" : ip,
+                pedido.getEmpresa() == null ? null : pedido.getEmpresa().getIdEmpresa());
+    }
+
+    private void registrarHistorialEstado(Pedido pedido, String anterior,
+            String nuevo, String motivo, String responsable) {
+        HistorialEstadoPedido historial = new HistorialEstadoPedido();
+        historial.setPedido(pedido);
+        historial.setEstadoAnterior(anterior);
+        historial.setEstadoNuevo(nuevo);
+        historial.setMotivo(motivo);
+        historial.setUsuarioResponsable(responsable);
+        historialEstadoPedidoRepository.save(historial);
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistorialEstadoPedido> listarHistorialEstados(Integer idPedido) {
+        return historialEstadoPedidoRepository
+                .findByPedido_IdPedidoOrderByFechaCambioAsc(idPedido);
     }
 
     @Transactional(readOnly = true)

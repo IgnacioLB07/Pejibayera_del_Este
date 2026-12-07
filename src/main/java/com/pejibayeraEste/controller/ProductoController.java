@@ -5,12 +5,14 @@ import com.pejibayeraEste.domain.Empresa;
 import com.pejibayeraEste.domain.Producto;
 import com.pejibayeraEste.domain.Rol;
 import com.pejibayeraEste.domain.Usuario;
+import com.pejibayeraEste.service.AuditoriaService;
 import com.pejibayeraEste.service.CategoriaService;
 import com.pejibayeraEste.service.EmpresaService;
 import com.pejibayeraEste.service.FirebaseStorageService;
 import com.pejibayeraEste.service.ProductoService;
 import com.pejibayeraEste.service.UsuarioService;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -34,18 +36,21 @@ public class ProductoController {
     private final EmpresaService empresaService;
     private final UsuarioService usuarioService;
     private final FirebaseStorageService firebaseStorageService;
+    private final AuditoriaService auditoriaService;
 
     public ProductoController(ProductoService productoService,
             CategoriaService categoriaService,
             EmpresaService empresaService,
             UsuarioService usuarioService,
-            FirebaseStorageService firebaseStorageService) {
+            FirebaseStorageService firebaseStorageService,
+            AuditoriaService auditoriaService) {
 
         this.productoService = productoService;
         this.categoriaService = categoriaService;
         this.empresaService = empresaService;
         this.usuarioService = usuarioService;
         this.firebaseStorageService = firebaseStorageService;
+        this.auditoriaService = auditoriaService;
     }
 
     @GetMapping("/listado")
@@ -82,6 +87,7 @@ public class ProductoController {
             @RequestParam(required = false) Integer idEmpresa,
             @RequestParam(name = "imagenFile", required = false) MultipartFile imagenFile,
             Authentication authentication,
+            HttpServletRequest request,
             RedirectAttributes redirectAttributes) {
 
         if (resultado.hasErrors()) {
@@ -92,6 +98,7 @@ public class ProductoController {
         try {
             Usuario usuario = obtenerUsuarioActual(authentication);
 
+            boolean nuevoProducto = producto.getIdProducto() == null;
             if (producto.getIdProducto() != null) {
                 Producto productoActual = productoService.getProducto(producto.getIdProducto()).orElse(null);
                 if (productoActual == null) {
@@ -126,6 +133,10 @@ public class ProductoController {
                 productoService.save(productoGuardado);
             }
 
+            auditoriaService.registrar(authentication.getName(),
+                    nuevoProducto ? "Crear producto" : "Editar producto",
+                    "Producto: " + productoGuardado.getNombre(), request.getRemoteAddr(),
+                    empresa.getIdEmpresa());
             redirectAttributes.addFlashAttribute("todoOk", "El producto se guardó correctamente.");
 
         } catch (IOException | IllegalArgumentException | IllegalStateException | AccessDeniedException ex) {
@@ -139,6 +150,7 @@ public class ProductoController {
     public String eliminar(
             @RequestParam Integer idProducto,
             Authentication authentication,
+            HttpServletRequest request,
             RedirectAttributes redirectAttributes) {
 
         try {
@@ -150,7 +162,11 @@ public class ProductoController {
             }
 
             comprobarPropiedad(usuario, producto.getEmpresa());
+            Integer idEmpresa = producto.getEmpresa() != null ? producto.getEmpresa().getIdEmpresa() : null;
+            String nombreProducto = producto.getNombre();
             productoService.delete(idProducto);
+            auditoriaService.registrar(authentication.getName(), "Eliminar producto",
+                    "Producto: " + nombreProducto, request.getRemoteAddr(), idEmpresa);
 
             redirectAttributes.addFlashAttribute("todoOk", "El producto se eliminó correctamente.");
 

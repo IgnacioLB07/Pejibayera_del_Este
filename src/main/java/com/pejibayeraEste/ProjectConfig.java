@@ -1,6 +1,10 @@
+
 package com.pejibayeraEste;
 
 import com.pejibayeraEste.service.CustomUserDetailsService;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Locale;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
@@ -11,7 +15,9 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
@@ -30,8 +36,7 @@ public class ProjectConfig implements WebMvcConfigurer {
         registry.addViewController("/info/listado").setViewName("info/listado");
         registry.addViewController("/login").setViewName("autenticacion/login");
         registry.addViewController("/registro").setViewName("autenticacion/register");
-        // /perfil/listado requiere autenticacion; se conserva como vista directa.
-        registry.addViewController("/perfil/listado").setViewName("perfil/listado");
+        registry.addViewController("/admin/listado").setViewName("admin/listado");
     }
 
     @Bean
@@ -74,9 +79,6 @@ public class ProjectConfig implements WebMvcConfigurer {
         return messageSource;
     }
 
-    /**
-     * Codifica las contrasenas antes de almacenarlas en la tabla usuario.
-     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -86,63 +88,166 @@ public class ProjectConfig implements WebMvcConfigurer {
     public AuthenticationProvider authenticationProvider(
             CustomUserDetailsService userDetailsService,
             PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+
+        DaoAuthenticationProvider provider =
+                new DaoAuthenticationProvider(userDetailsService);
+
         provider.setPasswordEncoder(passwordEncoder);
+
         return provider;
     }
 
+    // Redirecciona al usuario según su rol.
+    @Bean
+    public AuthenticationSuccessHandler rolSuccessHandler() {
+        return (HttpServletRequest request,
+                HttpServletResponse response,
+                Authentication authentication) -> {
+
+            boolean esSuperadministrador = authentication.getAuthorities()
+                    .stream()
+                    .anyMatch(authority ->
+                            "ROLE_SUPERADMINISTRADOR".equals(authority.getAuthority()));
+
+            boolean esAdministrador = authentication.getAuthorities()
+                    .stream()
+                    .anyMatch(authority ->
+                            "ROLE_ADMINISTRADOR".equals(authority.getAuthority()));
+
+            boolean esCliente = authentication.getAuthorities()
+                    .stream()
+                    .anyMatch(authority ->
+                            "ROLE_CLIENTE".equals(authority.getAuthority()));
+
+            String destino = "/";
+
+            if (esSuperadministrador) {
+                destino = "/admin/dashboard";
+
+            } else if (esAdministrador) {
+                destino = "/producto/listado";
+
+            } else if (esCliente) {
+                destino = "/";
+            }
+
+            response.sendRedirect(request.getContextPath() + destino);
+        };
+    }
+
+    // Configuración de permisos y acceso a las rutas.
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             AuthenticationProvider authenticationProvider) throws Exception {
 
         http.authenticationProvider(authenticationProvider)
+
                 .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/webhook/stripe")
-                )
+                        .ignoringRequestMatchers("/webhook/stripe"))
+
+                .exceptionHandling(exceptions ->
+                        exceptions.accessDeniedPage("/error/403"))
+
                 .authorizeHttpRequests(auth -> auth
-                // Páginas y recursos públicos
-                .requestMatchers(
-                        "/", "/info/**", "/catalogo/**", "/login",
-                        "/registro", "/registro/**", "/error",
-                        "/css/**", "/js/**", "/images/**", "/fav/**",
-                        "/favicon.ico", "/webjars/**",
-                        "/webhook/stripe"
-                ).permitAll()
-                // Solo SuperAdministrador
-                .requestMatchers(
-                        "/admin/**",
-                        "/empresa/**"
-                ).hasAuthority("ROLE_SUPERADMINISTRADOR")
-                // Administrador y SuperAdministrador
-                // (la pertenencia a la empresa se valida en cada controlador)
-                .requestMatchers(
-                        "/categoria/**",
-                        "/producto/**",
-                        "/pedido/gestion/**"
-                ).hasAnyAuthority(
-                        "ROLE_SUPERADMINISTRADOR",
-                        "ROLE_ADMINISTRADOR"
+
+                        // Permitir operaciones internas de Spring MVC.
+                        .dispatcherTypeMatchers(
+                                DispatcherType.FORWARD,
+                                DispatcherType.ERROR
+                        ).permitAll()
+
+                        // Página de acceso denegado.
+                        .requestMatchers("/error/403").permitAll()
+
+                        // Rutas públicas.
+                        .requestMatchers(
+                                "/",
+                                "/info/**",
+                                "/catalogo/**",
+                                "/login",
+                                "/registro",
+                                "/registro/**",
+                                "/error",
+                                "/css/**",
+                                "/js/**",
+                                "/images/**",
+                                "/fav/**",
+                                "/favicon.ico",
+                                "/webjars/**",
+                                "/webhook/stripe"
+                        ).permitAll()
+
+                        // Funciones de empresas que no forman parte
+                        // de la entrega del proyecto.
+                        .requestMatchers(
+                                "/empresa/**",
+                                "/admin/empresas",
+                                "/admin/empresas/**",
+                                "/admin/consultas-empresas",
+                                "/admin/consultas-empresas/**",
+                                "/admin/pedidos/empresas",
+                                "/admin/pedidos/empresas/**"
+                        ).denyAll()
+
+                        // Administración global: exclusivamente
+                        // para el Superadministrador.
+                        .requestMatchers("/admin/**")
+                        .hasAuthority("ROLE_SUPERADMINISTRADOR")
+
+                        // Facturación administrativa.
+                        .requestMatchers("/facturas/admin/**")
+                        .hasAnyAuthority(
+                                "ROLE_ADMINISTRADOR",
+                                "ROLE_SUPERADMINISTRADOR"
+                        )
+
+                        // Gestión de productos, categorías
+                        // y pedidos de administración.
+                        .requestMatchers(
+                                "/categoria/**",
+                                "/producto/**",
+                                "/pedido/gestion/**"
+                        ).hasAnyAuthority(
+                                "ROLE_ADMINISTRADOR",
+                                "ROLE_SUPERADMINISTRADOR"
+                        )
+
+                        // Carrito y pagos: exclusivamente clientes.
+                        .requestMatchers(
+                                "/carrito/**",
+                                "/pagos/**"
+                        ).hasAuthority("ROLE_CLIENTE")
+
+                        // Funciones personales que requieren sesión.
+                        .requestMatchers(
+                                "/perfil/**",
+                                "/pedido/**",
+                                "/notificaciones/**",
+                                "/facturas/**"
+                        ).authenticated()
+
+                        // Cualquier otra ruta requiere autenticación.
+                        .anyRequest().authenticated()
                 )
-                // Carrito solo para clientes
-                .requestMatchers("/carrito/**")
-                .hasAuthority("ROLE_CLIENTE")
-                // Perfil y pedidos personales
-                .requestMatchers("/perfil/**", "/pedido/**")
-                .authenticated()
-                .anyRequest().authenticated()
-                )
+
+                // Inicio de sesión.
                 .formLogin(form -> form
-                .loginPage("/login")
-                .usernameParameter("username")
-                .passwordParameter("password")
-                .defaultSuccessUrl("/", true)
-                .permitAll()
+                        .loginPage("/login")
+                        .usernameParameter("username")
+                        .passwordParameter("password")
+                        .successHandler(rolSuccessHandler())
+                        .permitAll()
                 )
+
+                // Cierre de sesión.
                 .logout(logout -> logout
-                .logoutUrl("/logout")
-                .logoutSuccessUrl("/login?logout")
-                .permitAll()
+                        .logoutUrl("/logout")
+                        .logoutSuccessUrl("/")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID", "remember-me")
+                        .permitAll()
                 );
 
         return http.build();
