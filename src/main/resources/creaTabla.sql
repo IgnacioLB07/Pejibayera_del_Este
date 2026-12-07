@@ -281,3 +281,25 @@ FROM pedido p
 WHERE NOT EXISTS (
     SELECT 1 FROM historial_estado_pedido h WHERE h.id_pedido = p.id_pedido
 );
+
+-- ===================== USUARIOS DE PRUEBA =====================
+
+SET @rol_super = (SELECT id_rol FROM rol WHERE nombre = 'Superadministrador' LIMIT 1);
+SET @rol_admin = (SELECT id_rol FROM rol WHERE nombre = 'Administrador' LIMIT 1);
+SET @rol_cliente = (SELECT id_rol FROM rol WHERE nombre = 'Cliente' LIMIT 1);
+SET @id_empresa = (SELECT id_empresa FROM empresa WHERE correo = 'pejibayeraEste@correo.com' LIMIT 1);
+
+-- Superadministrador
+INSERT INTO usuario (id_empresa, id_rol, nombre, apellido, correo, password, telefono, estado)
+VALUES (NULL, @rol_super, 'Super', 'Admin', 'superadmin@pejibaye.com',
+        '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '8888-1111', 1);
+
+-- Administrador
+INSERT INTO usuario (id_empresa, id_rol, nombre, apellido, correo, password, telefono, estado)
+VALUES (@id_empresa, @rol_admin, 'Admin', 'Empresa', 'admin@pejibaye.com',
+        '$2a$10$8K1p/a0dL1LXMIgoEDFrwOfMQbL4pYj2lZ3nN4oO5pP6qQ7rR8sT9u', '8888-2222', 1);
+
+-- Cliente
+INSERT INTO usuario (id_empresa, id_rol, nombre, apellido, correo, password, telefono, estado)
+VALUES (NULL, @rol_cliente, 'Cliente', 'Prueba', 'cliente@pejibaye.com',
+        '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', '8888-3333', 1);
