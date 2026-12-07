@@ -45,49 +45,55 @@ public class FirebaseStorageService {
 
     // Sube una imagen de producto a Firebase.
     public String uploadImage(
-            MultipartFile localFile, String folder, Integer id) throws IOException {
+        MultipartFile localFile, String folder, Integer id) throws IOException {
 
-        if (localFile == null || localFile.isEmpty()) {
-            return null;
-        }
-
-        if (id == null) {
-            throw new IllegalArgumentException("El ID del producto es obligatorio.");
-        }
-
-        if (localFile.getSize() > MAX_SIZE) {
-            throw new IllegalArgumentException(
-                    "La imagen no puede superar los 2 MB.");
-        }
-
-        String mimeType = localFile.getContentType();
-
-        if (mimeType == null
-                || (!mimeType.equalsIgnoreCase("image/jpeg")
-                && !mimeType.equalsIgnoreCase("image/png"))) {
-            throw new IllegalArgumentException(
-                    "Solo se permiten imágenes JPG o PNG.");
-        }
-
-        BufferedImage original = ImageIO.read(localFile.getInputStream());
-
-        if (original == null) {
-            throw new IllegalArgumentException(
-                    "El archivo seleccionado no es una imagen válida.");
-        }
-
-        if ((long) original.getWidth() * original.getHeight() > MAX_PIXELS) {
-            throw new IllegalArgumentException(
-                    "La resolución de la imagen es demasiado grande.");
-        }
-
-        byte[] imagenOptimizada = optimizarImagen(original);
-
-        // Nombre consistente de 14 dígitos, como en el ejemplo del profesor.
-        String fileName = "img" + getFormattedNumber(id) + ".jpg";
-
-        return uploadToFirebase(imagenOptimizada, folder, fileName);
+    if (localFile == null || localFile.isEmpty()) {
+        return null;
     }
+
+    if (id == null) {
+        throw new IllegalArgumentException("El ID del producto es obligatorio.");
+    }
+
+    if (localFile.getSize() > MAX_SIZE) {
+        throw new IllegalArgumentException(
+                "La imagen no puede superar los 2 MB.");
+    }
+
+    String mimeType = localFile.getContentType();
+
+    if (mimeType == null
+            || (!mimeType.equalsIgnoreCase("image/jpeg")
+            && !mimeType.equalsIgnoreCase("image/png"))) {
+        throw new IllegalArgumentException(
+                "Solo se permiten imágenes JPG o PNG.");
+    }
+
+    BufferedImage original = null;
+    try {
+        original = ImageIO.read(localFile.getInputStream());
+    } catch (Exception e) {
+        // Si ImageIO falla, seguimos con los bytes originales
+    }
+
+    // Si no se pudo leer la imagen, la subimos tal cual
+    if (original == null) {
+        String fileName = "img" + getFormattedNumber(id) + ".jpg";
+        return uploadToFirebase(localFile.getBytes(), folder, fileName);
+    }
+
+    if ((long) original.getWidth() * original.getHeight() > MAX_PIXELS) {
+        throw new IllegalArgumentException(
+                "La resolución de la imagen es demasiado grande.");
+    }
+
+    byte[] imagenOptimizada = optimizarImagen(original);
+
+    // Nombre consistente de 14 dígitos
+    String fileName = "img" + getFormattedNumber(id) + ".jpg";
+
+    return uploadToFirebase(imagenOptimizada, folder, fileName);
+}
 
     // Redimensiona y comprime la imagen antes de subirla.
     private byte[] optimizarImagen(BufferedImage original) throws IOException {
