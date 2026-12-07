@@ -1,62 +1,99 @@
+
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head th:replace="~{general/fragmentos :: head}">
     <title>Dashboard de Superadministración</title>
 </head>
+
 <body>
+
 <div class="admin-layout">
+
+    <!-- Menú lateral del Superadministrador -->
     <aside th:replace="~{superadmin/fragmentos :: sidebar}"></aside>
+
+    <!-- Contenido principal -->
     <main class="admin-content">
+
         <h1>Dashboard de Superadministración</h1>
-        <p class="welcome">Resumen global de Pejibayera del Este</p>
 
+        <p class="welcome">
+            Resumen general de Pejibayera del Este
+        </p>
+
+        <!-- Indicadores generales -->
         <div class="row g-3 mb-4">
-            <div class="col-md-3"><div class="card shadow-sm p-3 h-100">
-                <small class="text-muted">Clientes registrados</small>
-                <h2 th:text="${totalClientes}">0</h2>
-            </div></div>
-            <div class="col-md-3"><div class="card shadow-sm p-3 h-100">
-                <small class="text-muted">Empresas</small>
-                <h2 th:text="${totalEmpresas}">0</h2>
-            </div></div>
-            <div class="col-md-3"><div class="card shadow-sm p-3 h-100">
-                <small class="text-muted">Pedidos</small>
-                <h2 th:text="${totalOrdenes}">0</h2>
-            </div></div>
-            <div class="col-md-3"><div class="card shadow-sm p-3 h-100">
-                <small class="text-muted">Ventas realizadas</small>
-                <h2 th:text="|₡${#numbers.formatDecimal(totalVentas, 1, 'COMMA', 2, 'POINT')}|">₡0.00</h2>
-            </div></div>
+
+            <!-- Clientes -->
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3 h-100">
+                    <small class="text-muted">
+                        Clientes registrados
+                    </small>
+
+                    <h2 th:text="${totalClientes}">0</h2>
+                </div>
+            </div>
+
+            <!-- Pedidos -->
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3 h-100">
+                    <small class="text-muted">
+                        Total de pedidos
+                    </small>
+
+                    <h2 th:text="${totalOrdenes}">0</h2>
+                </div>
+            </div>
+
+            <!-- Ventas -->
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3 h-100">
+                    <small class="text-muted">
+                        Ventas realizadas
+                    </small>
+
+                    <h2 th:text="|₡${#numbers.formatDecimal(totalVentas, 1, 'COMMA', 2, 'POINT')}|">
+                        ₡0.00
+                    </h2>
+                </div>
+            </div>
+
         </div>
 
-        <h3 class="mt-4">Métricas por empresa</h3>
-        <div class="table-responsive">
-            <table class="orders-table">
-                <thead><tr>
-                    <th>Empresa</th><th>Estado</th><th>Clientes compradores</th><th>Pedidos</th><th>Ventas realizadas</th>
-                </tr></thead>
-                <tbody>
-                    <tr th:each="fila : ${resumenEmpresas}">
-                        <td th:text="${fila.nombre}">Empresa</td>
-                        <td><span th:text="${fila.activo ? 'Activa' : 'Suspendida'}"
-                                  th:class="${fila.activo ? 'badge bg-success' : 'badge bg-secondary'}">Activa</span></td>
-                        <td th:text="${fila.clientes}">0</td>
-                        <td th:text="${fila.pedidos}">0</td>
-                        <td th:text="|₡${#numbers.formatDecimal(fila.ventas, 1, 'COMMA', 2, 'POINT')}|">₡0.00</td>
-                    </tr>
-                    <tr th:if="${#lists.isEmpty(resumenEmpresas)}">
-                        <td colspan="5" class="text-center">No hay empresas registradas.</td>
-                    </tr>
-                </tbody>
-            </table>
+        <!-- Accesos administrativos -->
+        <h3 class="mt-4 mb-3">
+            Administración del sistema
+        </h3>
+
+        <div class="d-flex flex-wrap gap-2 mt-3">
+
+            <a class="btn btn-primary"
+               th:href="@{/admin/usuarios}">
+                Gestionar usuarios
+            </a>
+
+            <a class="btn btn-primary"
+               th:href="@{/admin/pedidos/clientes}">
+                Consultar pedidos
+            </a>
+
+            <a class="btn btn-outline-primary"
+               th:href="@{/admin/auditoria}">
+                Consultar bitácora
+            </a>
+
+            <a class="btn btn-outline-primary"
+               th:href="@{/facturas/admin/listado}">
+                Consultar facturas
+            </a>
+
         </div>
-        <div class="d-flex flex-wrap gap-2 mt-4">
-            <a class="btn btn-primary" th:href="@{/admin/empresas}">Gestionar empresas</a>
-            <a class="btn btn-primary" th:href="@{/admin/usuarios}">Gestionar usuarios</a>
-            <a class="btn btn-outline-primary" th:href="@{/admin/auditoria}">Consultar bitácora</a>
-            <a class="btn btn-outline-primary" th:href="@{/facturas/admin/listado}">Consultar facturas</a>
-        </div>
+
     </main>
+
 </div>
+
 </body>
 </html>

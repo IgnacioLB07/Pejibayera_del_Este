@@ -1,3 +1,4 @@
+
 package com.pejibayeraEste;
 
 import com.pejibayeraEste.service.CustomUserDetailsService;
@@ -15,7 +16,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.web.servlet.LocaleResolver;
@@ -86,66 +86,170 @@ public class ProjectConfig implements WebMvcConfigurer {
 
     @Bean
     public AuthenticationProvider authenticationProvider(
-            CustomUserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+            CustomUserDetailsService userDetailsService,
+            PasswordEncoder passwordEncoder) {
+
+        DaoAuthenticationProvider provider =
+                new DaoAuthenticationProvider(userDetailsService);
+
         provider.setPasswordEncoder(passwordEncoder);
+
         return provider;
     }
 
+    // Redirecciona al usuario según su rol.
     @Bean
     public AuthenticationSuccessHandler rolSuccessHandler() {
-        return (HttpServletRequest request, HttpServletResponse response, Authentication authentication) -> {
+        return (HttpServletRequest request,
+                HttpServletResponse response,
+                Authentication authentication) -> {
+
+            boolean esSuperadministrador = authentication.getAuthorities()
+                    .stream()
+                    .anyMatch(authority ->
+                            "ROLE_SUPERADMINISTRADOR".equals(authority.getAuthority()));
+
+            boolean esAdministrador = authentication.getAuthorities()
+                    .stream()
+                    .anyMatch(authority ->
+                            "ROLE_ADMINISTRADOR".equals(authority.getAuthority()));
+
+            boolean esCliente = authentication.getAuthorities()
+                    .stream()
+                    .anyMatch(authority ->
+                            "ROLE_CLIENTE".equals(authority.getAuthority()));
+
             String destino = "/";
 
-            for (GrantedAuthority authority : authentication.getAuthorities()) {
-                String rol = authority.getAuthority();
-                if ("ROLE_SUPERADMINISTRADOR".equals(rol) || "ROLE_ADMINISTRADOR".equals(rol)) {
-                    destino = "/admin/dashboard";
-                    break;
-                }
-                if ("ROLE_CLIENTE".equals(rol)) {
-                    destino = "/";
-                }
+            if (esSuperadministrador) {
+                destino = "/admin/dashboard";
+
+            } else if (esAdministrador) {
+                destino = "/producto/listado";
+
+            } else if (esCliente) {
+                destino = "/";
             }
 
             response.sendRedirect(request.getContextPath() + destino);
         };
     }
 
+    // Configuración de permisos y acceso a las rutas.
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
             AuthenticationProvider authenticationProvider) throws Exception {
+
         http.authenticationProvider(authenticationProvider)
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/webhook/stripe"))
-                .exceptionHandling(exceptions -> exceptions.accessDeniedPage("/error/403"))
+
+                .csrf(csrf -> csrf
+                        .ignoringRequestMatchers("/webhook/stripe"))
+
+                .exceptionHandling(exceptions ->
+                        exceptions.accessDeniedPage("/error/403"))
+
                 .authorizeHttpRequests(auth -> auth
-                .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
-                .requestMatchers("/error/403").permitAll()
-                .requestMatchers("/", "/info/**", "/catalogo/**", "/login", "/registro", "/registro/**",
-                        "/error", "/css/**", "/js/**", "/images/**", "/fav/**", "/favicon.ico",
-                        "/webjars/**", "/webhook/stripe").permitAll()
-                // El controlador aplica además el aislamiento por empresa.
-                .requestMatchers("/facturas/admin/**")
-                .hasAnyAuthority("ROLE_ADMINISTRADOR", "ROLE_SUPERADMINISTRADOR")
-                .requestMatchers("/admin/**", "/empresa/**").hasAnyAuthority("ROLE_SUPERADMINISTRADOR", "ROLE_ADMINISTRADOR")
-                .requestMatchers("/categoria/**", "/producto/**", "/pedido/gestion/**")
-                .hasAnyAuthority("ROLE_SUPERADMINISTRADOR", "ROLE_ADMINISTRADOR")
-                .requestMatchers("/carrito/**").hasAuthority("ROLE_CLIENTE")
-                .requestMatchers("/perfil/**", "/pedido/**", "/notificaciones/**").authenticated()
-                .anyRequest().authenticated())
-                
+
+                        // Permitir operaciones internas de Spring MVC.
+                        .dispatcherTypeMatchers(
+                                DispatcherType.FORWARD,
+                                DispatcherType.ERROR
+                        ).permitAll()
+
+                        // Página de acceso denegado.
+                        .requestMatchers("/error/403").permitAll()
+
+                        // Rutas públicas.
+                        .requestMatchers(
+                                "/",
+                                "/info/**",
+                                "/catalogo/**",
+                                "/login",
+                                "/registro",
+                                "/registro/**",
+                                "/error",
+                                "/css/**",
+                                "/js/**",
+                                "/images/**",
+                                "/fav/**",
+                                "/favicon.ico",
+                                "/webjars/**",
+                                "/webhook/stripe"
+                        ).permitAll()
+
+                        // Funciones de empresas que no forman parte
+                        // de la entrega del proyecto.
+                        .requestMatchers(
+                                "/empresa/**",
+                                "/admin/empresas",
+                                "/admin/empresas/**",
+                                "/admin/consultas-empresas",
+                                "/admin/consultas-empresas/**",
+                                "/admin/pedidos/empresas",
+                                "/admin/pedidos/empresas/**"
+                        ).denyAll()
+
+                        // Administración global: exclusivamente
+                        // para el Superadministrador.
+                        .requestMatchers("/admin/**")
+                        .hasAuthority("ROLE_SUPERADMINISTRADOR")
+
+                        // Facturación administrativa.
+                        .requestMatchers("/facturas/admin/**")
+                        .hasAnyAuthority(
+                                "ROLE_ADMINISTRADOR",
+                                "ROLE_SUPERADMINISTRADOR"
+                        )
+
+                        // Gestión de productos, categorías
+                        // y pedidos de administración.
+                        .requestMatchers(
+                                "/categoria/**",
+                                "/producto/**",
+                                "/pedido/gestion/**"
+                        ).hasAnyAuthority(
+                                "ROLE_ADMINISTRADOR",
+                                "ROLE_SUPERADMINISTRADOR"
+                        )
+
+                        // Carrito y pagos: exclusivamente clientes.
+                        .requestMatchers(
+                                "/carrito/**",
+                                "/pagos/**"
+                        ).hasAuthority("ROLE_CLIENTE")
+
+                        // Funciones personales que requieren sesión.
+                        .requestMatchers(
+                                "/perfil/**",
+                                "/pedido/**",
+                                "/notificaciones/**",
+                                "/facturas/**"
+                        ).authenticated()
+
+                        // Cualquier otra ruta requiere autenticación.
+                        .anyRequest().authenticated()
+                )
+
+                // Inicio de sesión.
                 .formLogin(form -> form
-                .loginPage("/login")
-                .usernameParameter("username").passwordParameter("password")
-                .successHandler(rolSuccessHandler())
-                .permitAll())
-                
-                .logout(logout -> logout.logoutUrl("/logout")
-                .logoutSuccessUrl("/")
-                .invalidateHttpSession(true)
-                .clearAuthentication(true)
-                .deleteCookies("JSESSIONID", "remember-me")
-                .permitAll());
+                        .loginPage("/login")
+                        .usernameParameter("username")
+                        .passwordParameter("password")
+                        .successHandler(rolSuccessHandler())
+                        .permitAll()
+                )
+
+                // Cierre de sesión.
+                .logout(logout -> logout
+                        .logoutUrl("/logout")
+                        .logoutSuccessUrl("/")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID", "remember-me")
+                        .permitAll()
+                );
+
         return http.build();
     }
 }

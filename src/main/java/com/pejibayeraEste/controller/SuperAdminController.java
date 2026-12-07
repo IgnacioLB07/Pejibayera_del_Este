@@ -1,3 +1,4 @@
+
 package com.pejibayeraEste.controller;
 
 import com.pejibayeraEste.domain.DetallePedido;
@@ -6,14 +7,12 @@ import com.pejibayeraEste.domain.Pedido;
 import com.pejibayeraEste.domain.Rol;
 import com.pejibayeraEste.domain.Usuario;
 import com.pejibayeraEste.repository.DetallePedidoRepository;
-import com.pejibayeraEste.repository.PedidoRepository;
 import com.pejibayeraEste.repository.RolRepository;
 import com.pejibayeraEste.service.AuditoriaService;
 import com.pejibayeraEste.service.EmpresaService;
 import com.pejibayeraEste.service.SuperAdminService;
 import com.pejibayeraEste.service.UsuarioService;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -21,9 +20,7 @@ import java.util.Map;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -38,17 +35,15 @@ public class SuperAdminController {
     private final DetallePedidoRepository detallePedidoRepository;
     private final UsuarioService usuarioService;
     private final RolRepository rolRepository;
-    private final PedidoRepository pedidoRepository;
     private final AuditoriaService auditoriaService;
 
-    // Constructor para inyectar las dependencias
+    // Constructor para inyectar las dependencias.
     public SuperAdminController(
             EmpresaService empresaService,
             SuperAdminService superAdminService,
             DetallePedidoRepository detallePedidoRepository,
             UsuarioService usuarioService,
             RolRepository rolRepository,
-            PedidoRepository pedidoRepository,
             AuditoriaService auditoriaService) {
 
         this.empresaService = empresaService;
@@ -56,58 +51,56 @@ public class SuperAdminController {
         this.detallePedidoRepository = detallePedidoRepository;
         this.usuarioService = usuarioService;
         this.rolRepository = rolRepository;
-        this.pedidoRepository = pedidoRepository;
         this.auditoriaService = auditoriaService;
     }
 
+    // Dashboard general del Superadministrador.
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
-        model.addAttribute("totalClientes", superAdminService.contarClientes());
-        model.addAttribute("totalEmpresas", superAdminService.contarEmpresas());
-        model.addAttribute("totalOrdenes", superAdminService.contarOrdenes());
-        model.addAttribute("totalVentas", superAdminService.sumarVentas());
-        model.addAttribute("resumenEmpresas", construirResumenEmpresas());
+
+        model.addAttribute("totalClientes",
+                superAdminService.contarClientes());
+
+        model.addAttribute("totalOrdenes",
+                superAdminService.contarOrdenes());
+
+        model.addAttribute("totalVentas",
+                superAdminService.sumarVentas());
 
         return "admin/dashboard";
     }
 
+    // Listado global de pedidos realizados por clientes.
     @GetMapping("/pedidos/clientes")
     public String pedidosClientes(Model model) {
+
         model.addAttribute("filas",
-                construirFilas(superAdminService.listarPedidosClientes(), true));
+                construirFilas(superAdminService.listarPedidosClientes()));
 
         return "admin/pedidos-clientes";
     }
 
-    @GetMapping("/pedidos/empresas")
-    public String pedidosEmpresas(Model model) {
-        model.addAttribute("filas",
-                construirFilas(superAdminService.listarPedidosEmpresas(), false));
-
-        return "admin/pedidos-empresas";
-    }
-
-    private List<Map<String, Object>> construirFilas(
-            List<Pedido> pedidos, boolean esCliente) {
+    // Construye la información que se muestra en el listado de pedidos.
+    private List<Map<String, Object>> construirFilas(List<Pedido> pedidos) {
 
         List<Map<String, Object>> filas = new ArrayList<>();
 
         for (Pedido pedido : pedidos) {
+
             Map<String, Object> fila = new HashMap<>();
 
             fila.put("idPedido", pedido.getIdPedido());
             fila.put("total", pedido.getTotal());
             fila.put("estado", pedido.getEstado());
 
-            fila.put("nombre", esCliente
-                    ? (pedido.getUsuario() != null
+            // Nombre del cliente que realizó el pedido.
+            fila.put("nombre",
+                    pedido.getUsuario() != null
                     ? pedido.getUsuario().getNombre() + " "
                     + pedido.getUsuario().getApellido()
-                    : "N/A")
-                    : (pedido.getEmpresa() != null
-                    ? pedido.getEmpresa().getNombre()
-                    : "N/A"));
+                    : "N/A");
 
+            // Consulta los artículos asociados al pedido.
             List<DetallePedido> detalles
                     = detallePedidoRepository.findByPedido_IdPedido(
                             pedido.getIdPedido());
@@ -115,6 +108,7 @@ public class SuperAdminController {
             String articulos = "Sin artículos";
 
             if (!detalles.isEmpty()) {
+
                 DetallePedido primero = detalles.get(0);
 
                 articulos = primero.getCantidad() + " x "
@@ -129,105 +123,34 @@ public class SuperAdminController {
             }
 
             fila.put("articulos", articulos);
+
             filas.add(fila);
         }
 
         return filas;
     }
 
-    @GetMapping("/empresas")
-    public String empresas(Model model) {
-        model.addAttribute("empresas", empresaService.getEmpresas(false));
-        model.addAttribute("empresa", new Empresa());
-
-        return "admin/empresas";
-    }
-
-    @PostMapping("/empresas/guardar")
-    public String guardarEmpresa(
-            @Valid @ModelAttribute Empresa empresa,
-            BindingResult bindingResult,
-            RedirectAttributes redirectAttributes,
-            Authentication authentication,
-            HttpServletRequest request) {
-
-        if (bindingResult.hasErrors()) {
-            String mensaje = bindingResult.getFieldError() != null
-                    ? bindingResult.getFieldError().getDefaultMessage()
-                    : "Revise los datos del formulario.";
-
-            redirectAttributes.addFlashAttribute("error", mensaje);
-
-            return "redirect:/admin/empresas";
-        }
-
-        try {
-            boolean nueva = empresa.getIdEmpresa() == null;
-
-            Empresa guardada = empresaService.save(empresa);
-
-            auditoriaService.registrar(
-                    authentication.getName(),
-                    nueva ? "Crear empresa" : "Editar empresa",
-                    "Empresa: " + guardada.getNombre(),
-                    request.getRemoteAddr(),
-                    guardada.getIdEmpresa());
-
-            redirectAttributes.addFlashAttribute(
-                    "todoOk", "Empresa guardada correctamente.");
-
-        } catch (RuntimeException ex) {
-            redirectAttributes.addFlashAttribute(
-                    "error", "No se pudo guardar la empresa: " + ex.getMessage());
-        }
-
-        return "redirect:/admin/empresas";
-    }
-
-    @PostMapping("/empresas/eliminar")
-    public String eliminarEmpresa(
-            @RequestParam Integer idEmpresa,
-            RedirectAttributes redirectAttributes,
-            Authentication authentication,
-            HttpServletRequest request) {
-
-        try {
-            Empresa empresa = empresaService.getEmpresa(idEmpresa)
-                    .orElseThrow(()
-                            -> new IllegalArgumentException("La empresa no existe."));
-
-            String nombre = empresa.getNombre();
-
-            empresaService.delete(idEmpresa);
-
-            auditoriaService.registrar(
-                    authentication.getName(),
-                    "Eliminar empresa",
-                    "Empresa: " + nombre,
-                    request.getRemoteAddr(),
-                    idEmpresa);
-
-            redirectAttributes.addFlashAttribute(
-                    "todoOk", "Empresa eliminada correctamente.");
-
-        } catch (RuntimeException ex) {
-            redirectAttributes.addFlashAttribute(
-                    "error", "No se pudo eliminar la empresa: " + ex.getMessage());
-        }
-
-        return "redirect:/admin/empresas";
-    }
-
+    // Listado de usuarios y roles.
     @GetMapping("/usuarios")
     public String usuarios(Model model) {
-        model.addAttribute("usuarios", usuarioService.listarUsuarios());
-        model.addAttribute("roles", rolRepository.findAll());
-        model.addAttribute("empresas", empresaService.getEmpresas(true));
+
+        model.addAttribute("usuarios",
+                usuarioService.listarUsuarios());
+
+        model.addAttribute("roles",
+                rolRepository.findAll());
+
+        // Se conservan las empresas activas únicamente para
+        // asignar la relación interna de un Administrador.
+        model.addAttribute("empresas",
+                empresaService.getEmpresas(true));
+
         model.addAttribute("usuario", new Usuario());
 
         return "admin/usuarios";
     }
 
+    // Actualización de los datos y el rol de un usuario.
     @PostMapping("/usuarios/guardar")
     public String guardarUsuario(
             @RequestParam Integer idUsuario,
@@ -243,6 +166,8 @@ public class SuperAdminController {
             HttpServletRequest request) {
 
         try {
+
+            // Validar nombre y apellido.
             if (nombre == null || nombre.isBlank()
                     || apellido == null || apellido.isBlank()) {
 
@@ -250,6 +175,7 @@ public class SuperAdminController {
                         "El nombre y el apellido son obligatorios.");
             }
 
+            // Normalizar y validar correo.
             String correoNormalizado = correo == null
                     ? "" : correo.trim().toLowerCase();
 
@@ -260,12 +186,16 @@ public class SuperAdminController {
                         "El correo no tiene un formato válido.");
             }
 
+            // Buscar al usuario que se desea modificar.
             Usuario usuario = usuarioService.buscarUsuario(idUsuario)
-                    .orElseThrow(()
-                            -> new IllegalArgumentException("Usuario no encontrado."));
+                    .orElseThrow(() ->
+                            new IllegalArgumentException(
+                                    "Usuario no encontrado."));
 
+            // Evitar correos duplicados.
             Usuario correoExistente
-                    = usuarioService.buscarPorCorreo(correoNormalizado).orElse(null);
+                    = usuarioService.buscarPorCorreo(correoNormalizado)
+                            .orElse(null);
 
             if (correoExistente != null
                     && !correoExistente.getIdUsuario().equals(idUsuario)) {
@@ -274,6 +204,7 @@ public class SuperAdminController {
                         "Ya existe otro usuario con ese correo.");
             }
 
+            // Obtener el rol seleccionado.
             Rol rol = idRol != null
                     ? rolRepository.findById(idRol).orElse(null)
                     : usuario.getRol();
@@ -284,8 +215,11 @@ public class SuperAdminController {
             }
 
             String nombreRol = rol.getNombre();
+
             Empresa empresaAsignada = null;
 
+            // Un Administrador necesita una empresa asociada
+            // para conservar las restricciones de sus operaciones.
             if ("Administrador".equalsIgnoreCase(nombreRol)) {
 
                 if (idEmpresa == null) {
@@ -294,13 +228,14 @@ public class SuperAdminController {
                 }
 
                 empresaAsignada = empresaService.getEmpresa(idEmpresa)
-                        .orElseThrow(()
-                                -> new IllegalArgumentException(
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
                                         "La empresa seleccionada no existe."));
 
                 if (!Boolean.TRUE.equals(empresaAsignada.getActivo())) {
                     throw new IllegalArgumentException(
-                            "No se puede asignar un administrador a una empresa suspendida.");
+                            "No se puede asignar un administrador "
+                            + "a una empresa suspendida.");
                 }
 
             } else if (!"Cliente".equalsIgnoreCase(nombreRol)
@@ -310,10 +245,14 @@ public class SuperAdminController {
                         "El rol seleccionado no está contemplado en el sistema.");
             }
 
+            // Actualizar información personal.
             usuario.setNombre(nombre.trim());
             usuario.setApellido(apellido.trim());
             usuario.setCorreo(correoNormalizado);
-            usuario.setTelefono(telefono == null ? null : telefono.trim());
+            usuario.setTelefono(
+                    telefono == null ? null : telefono.trim());
+
+            // Actualizar rol y relación interna.
             usuario.setRol(rol);
             usuario.setEmpresa(empresaAsignada);
 
@@ -322,66 +261,36 @@ public class SuperAdminController {
 
             usuarioService.guardarUsuario(usuario);
 
+            // Registrar la modificación en la auditoría.
             auditoriaService.registrar(
                     authentication.getName(),
                     "Editar usuario",
-                    "Usuario: " + usuario.getCorreo() + "; rol: " + nombreRol,
+                    "Usuario: " + usuario.getCorreo()
+                    + "; rol: " + nombreRol,
                     request.getRemoteAddr(),
                     empresaAsignada != null
-                            ? empresaAsignada.getIdEmpresa()
-                            : null);
+                    ? empresaAsignada.getIdEmpresa()
+                    : null);
 
             redirectAttributes.addFlashAttribute(
-                    "todoOk", "Usuario actualizado correctamente.");
+                    "todoOk",
+                    "Usuario actualizado correctamente.");
 
         } catch (RuntimeException ex) {
-            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+
+            redirectAttributes.addFlashAttribute(
+                    "error", ex.getMessage());
         }
 
         return "redirect:/admin/usuarios";
     }
 
-    @GetMapping("/consultas-empresas")
-    public String consultasEmpresas(Model model) {
-        model.addAttribute("resumenEmpresas", construirResumenEmpresas());
-
-        return "admin/consultas-empresas";
-    }
-
-    private List<Map<String, Object>> construirResumenEmpresas() {
-        List<Empresa> empresas = empresaService.getEmpresas(false);
-
-        List<Map<String, Object>> resumen = new ArrayList<>();
-
-        for (Empresa empresa : empresas) {
-            Map<String, Object> fila = new HashMap<>();
-
-            fila.put("idEmpresa", empresa.getIdEmpresa());
-            fila.put("nombre", empresa.getNombre());
-            fila.put("activo", empresa.getActivo());
-
-            // Los clientes se cuentan por sus compras en cada empresa.
-            fila.put("clientes",
-                    pedidoRepository.countClientesUnicosPorEmpresa(
-                            empresa.getIdEmpresa()));
-
-            fila.put("pedidos",
-                    pedidoRepository.countByEmpresa_IdEmpresa(
-                            empresa.getIdEmpresa()));
-
-            fila.put("ventas",
-                    pedidoRepository.sumTotalByEmpresa(
-                            empresa.getIdEmpresa()));
-
-            resumen.add(fila);
-        }
-
-        return resumen;
-    }
-
+    // Consultar los registros de auditoría.
     @GetMapping("/auditoria")
     public String auditoria(Model model) {
-        model.addAttribute("registros", auditoriaService.listarTodo());
+
+        model.addAttribute("registros",
+                auditoriaService.listarTodo());
 
         return "admin/auditoria";
     }
